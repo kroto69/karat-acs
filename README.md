@@ -1,4 +1,4 @@
-# Satset ACS
+# Karat ACS
 
 ACS TR-069/CWMP **core + peta ODP, all vendor, kustomisasi tanpa bongkar kode** — satu binary Rust,
 SQLite WAL satu file, tanpa Node/MongoDB. Pengganti GenieACS yang satset untuk ISP & RT/RW Net.
@@ -66,7 +66,7 @@ di luar scope — integrasi masa depan lewat webhook generik + NBI.
 ```fish
 # di folder proyek ini
 cargo build --release
-./target/release/satset-acs --init-config config.toml
+./target/release/-acs --init-config config.toml
 ./target/release/satset-acs --config config.toml
 # buka http://127.0.0.1:5000 — password admin pertama tercetak di log terminal
 ```
