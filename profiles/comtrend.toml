@@ -1,0 +1,23 @@
+# Profil vendor Satset ACS — path + kelas bukti: docs/PATH-REFERENCES.md (akses 2026-12-15–16).
+# Edit dari dashboard (Vendor & Parameter) atau file ini lalu tombol Reload Profil.
+[vendor]
+id="comtrend"
+name="Comtrend"
+data_model="tr098"
+extends="generic-tr098"
+priority=55
+match_oui=[]
+match_manufacturer=["Comtrend*"]
+match_model=[]
+notes="TR-098 kelas B terbatas: ACL akses IP vendor/Broadcom. Optik/WAN/WLAN/hosts/admin nihil; sisanya generik."
+
+[[parameters]]
+key="ip_access_control"
+label="IP Access Control"
+group="user"
+tier="detail"
+path_template="InternetGatewayDevice.X_COMTREND_COM_AccessibleIPAddress.Enable"
+alternatives=["InternetGatewayDevice.X_BROADCOM_COM_IPAddrAccCtrl.Enable"]
+datatype="xsd:boolean"
+transform="bool"
+sort=501

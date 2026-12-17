@@ -1,0 +1,57 @@
+# Profil vendor Satset ACS — path + kelas bukti: docs/PATH-REFERENCES.md (akses 2026-12-15).
+# Edit dari dashboard (Vendor & Parameter) atau file ini lalu tombol Reload Profil.
+[vendor]
+id="tp-link"
+name="TP-Link"
+data_model="tr098"
+extends="generic-tr098"
+priority=50
+match_oui=[]
+match_manufacturer=["TP-Link*", "TP-LINK*"]
+match_model=["XC220*", "Archer*"]
+notes="Archer C5: slot 1=2.4GHz, 2=5GHz (bukan 5); password pemegang WPA = X_TP_PreSharedKey. XC220 path belum terbukti (kelas C ekstrapolasi)."
+
+[[parameters]]
+key="wifi_ssid"
+label="WiFi SSID"
+group="wlan"
+tier="core"
+path_template="InternetGatewayDevice.LANDevice.1.WLANConfiguration.{i}.SSID"
+instances=[1, 2]
+writable=true
+sort=200
+
+[[parameters]]
+key="wifi_password"
+label="WiFi Password"
+group="wlan"
+tier="detail"
+path_template="InternetGatewayDevice.LANDevice.1.WLANConfiguration.{i}.X_TP_PreSharedKey"
+alternatives=["InternetGatewayDevice.LANDevice.1.WLANConfiguration.{i}.KeyPassphrase", "InternetGatewayDevice.LANDevice.1.WLANConfiguration.{i}.PreSharedKey.1.KeyPassphrase"]
+instances=[1, 2]
+writable=true
+sort=210
+
+[[parameters]]
+key="wifi_enable"
+label="WiFi Enable"
+group="wlan"
+tier="standard"
+path_template="InternetGatewayDevice.LANDevice.1.WLANConfiguration.{i}.Enable"
+instances=[1, 2]
+datatype="xsd:boolean"
+writable=true
+transform="bool"
+sort=220
+
+[[parameters]]
+key="wifi_channel"
+label="WiFi Channel"
+group="wlan"
+tier="detail"
+path_template="InternetGatewayDevice.LANDevice.1.WLANConfiguration.{i}.Channel"
+instances=[1, 2]
+datatype="xsd:unsignedInt"
+writable=true
+transform="int"
+sort=230

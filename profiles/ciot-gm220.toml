@@ -1,0 +1,79 @@
+# Profil vendor Satset ACS — path + kelas bukti: docs/PATH-REFERENCES.md (akses 2026-12-15).
+# Edit dari dashboard (Vendor & Parameter) atau file ini lalu tombol Reload Profil.
+[vendor]
+id="ciot-gm220"
+name="CIOT / GM220"
+data_model="tr098"
+extends="generic-tr098"
+priority=60
+match_oui=[]
+match_manufacturer=["CIOT*", "ZICG*", "RTEG*", "CMCC*"]
+match_model=["GM220*", "GM630*", "F650*", "M63*", "F609V9*"]
+notes="Model gelap: 0 mapping publik spesifik. GM220-S V9 chipset ZTE ZXIC (komunitas) -> kandidat optik ZTE dulu, lalu CMCC/CT-COM. Single-band. WAJIB tree dump."
+
+[[parameters]]
+key="rx_power"
+label="RX Power"
+group="optical"
+tier="core"
+path_template="InternetGatewayDevice.WANDevice.1.X_ZTE-COM_WANPONInterfaceConfig.RXPower"
+alternatives=["InternetGatewayDevice.WANDevice.1.X_CMCC_GponInterfaceConfig.RXPower", "InternetGatewayDevice.WANDevice.1.X_CMCC_EponInterfaceConfig.RXPower", "InternetGatewayDevice.X_CT-COM_GponInterfaceConfig.Stats.RxPower", "InternetGatewayDevice.X_CT-COM_EponInterfaceConfig.Stats.RxPower", "InternetGatewayDevice.WANDevice.1.X_GponInterfaceConfig.RXPower", "InternetGatewayDevice.WANDevice.1.X_GponInterafceConfig.RXPower", "InternetGatewayDevice.X_Realtek_EponInterfaceConfig.Stats.RxPower", "InternetGatewayDevice.WANDevice.1.WANOtherConfig.OpticalPower"]
+datatype="xsd:string"
+transform="dbm_auto"
+unit="dBm"
+sort=80
+
+[[parameters]]
+key="tx_power"
+label="TX Power"
+group="optical"
+tier="core"
+path_template="InternetGatewayDevice.WANDevice.1.X_ZTE-COM_WANPONInterfaceConfig.TXPower"
+alternatives=["InternetGatewayDevice.WANDevice.1.X_CMCC_GponInterfaceConfig.TXPower", "InternetGatewayDevice.X_CT-COM_GponInterfaceConfig.Stats.TxPower", "InternetGatewayDevice.WANDevice.1.X_GponInterfaceConfig.TXPower"]
+datatype="xsd:string"
+transform="dbm_auto"
+unit="dBm"
+sort=90
+
+[[parameters]]
+key="wifi_ssid"
+label="WiFi SSID"
+group="wlan"
+tier="core"
+path_template="InternetGatewayDevice.LANDevice.1.WLANConfiguration.{i}.SSID"
+instances=[1]
+writable=true
+sort=200
+
+[[parameters]]
+key="wifi_password"
+label="WiFi Password"
+group="wlan"
+tier="detail"
+path_template="InternetGatewayDevice.LANDevice.1.WLANConfiguration.{i}.KeyPassphrase"
+alternatives=["InternetGatewayDevice.LANDevice.1.WLANConfiguration.{i}.PreSharedKey.1.KeyPassphrase", "InternetGatewayDevice.LANDevice.1.WLANConfiguration.{i}.PreSharedKey.1.PreSharedKey"]
+instances=[1]
+writable=true
+sort=210
+
+[[parameters]]
+key="wifi_enable"
+label="WiFi Enable"
+group="wlan"
+tier="standard"
+path_template="InternetGatewayDevice.LANDevice.1.WLANConfiguration.{i}.Enable"
+instances=[1]
+datatype="xsd:boolean"
+writable=true
+transform="bool"
+sort=220
+
+[[parameters]]
+key="admin_password"
+label="Admin Web GUI Password"
+group="user"
+tier="detail"
+path_template="InternetGatewayDevice.DeviceInfo.X_CMCC_TeleComAccount.Password"
+alternatives=["InternetGatewayDevice.DeviceInfo.X_CT-COM_TeleComAccount.Password", "InternetGatewayDevice.X_CU_Function.Web.UserPassword"]
+writable=true
+sort=500

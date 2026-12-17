@@ -1,0 +1,12 @@
+# Profil vendor Satset ACS — path + kelas bukti: docs/PATH-REFERENCES.md (akses 2026-12-15–16).
+# Edit dari dashboard (Vendor & Parameter) atau file ini lalu tombol Reload Profil.
+[vendor]
+id="hioso-netlink"
+name="Hioso"
+data_model="tr098"
+extends="generic-tr098"
+priority=40
+match_oui=[]
+match_manufacturer=["Hioso*"]
+match_model=[]
+notes="ID lama dipertahankan untuk kompatibilitas database. Netlink kini profil sendiri (netlink.toml, keluarga Realtek). Hioso di Indonesia terutama merek OLT; manufacturer string ONU dan path spesifik nihil, TR-098 generik kelas C."

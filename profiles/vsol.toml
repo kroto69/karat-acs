@@ -1,0 +1,36 @@
+# Profil vendor Satset ACS — path + kelas bukti: docs/PATH-REFERENCES.md (akses 2026-12-15).
+# Edit dari dashboard (Vendor & Parameter) atau file ini lalu tombol Reload Profil.
+[vendor]
+id="vsol"
+name="VSOL"
+data_model="tr098"
+extends="generic-tr098"
+priority=50
+match_oui=[]
+match_manufacturer=["VSOL*", "V-SOL*"]
+match_model=["V28*"]
+notes="Path spesifik VSOL nihil di sumber publik; kandidat CMCC/CT-COM/Realtek kelas C. Global GL-01 = rebrand V2801RGW Realtek."
+
+[[parameters]]
+key="rx_power"
+label="RX Power"
+group="optical"
+tier="core"
+path_template="InternetGatewayDevice.WANDevice.1.X_CMCC_GponInterfaceConfig.RXPower"
+alternatives=["InternetGatewayDevice.X_CT-COM_GponInterfaceConfig.Stats.RxPower", "InternetGatewayDevice.X_Realtek_EponInterfaceConfig.Stats.RxPower", "InternetGatewayDevice.WANDevice.1.WANOtherConfig.OpticalPower"]
+datatype="xsd:float"
+transform="dbm_auto"
+unit="dBm"
+sort=80
+
+[[parameters]]
+key="tx_power"
+label="TX Power"
+group="optical"
+tier="core"
+path_template="InternetGatewayDevice.WANDevice.1.X_CMCC_GponInterfaceConfig.TXPower"
+alternatives=["InternetGatewayDevice.X_CT-COM_GponInterfaceConfig.Stats.TxPower", "InternetGatewayDevice.X_Realtek_EponInterfaceConfig.Stats.TxPower", "InternetGatewayDevice.WANDevice.1.WANOtherConfig.TxPower"]
+datatype="xsd:float"
+transform="dbm_auto"
+unit="dBm"
+sort=90

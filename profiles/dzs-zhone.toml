@@ -1,0 +1,21 @@
+# Profil vendor Satset ACS — path + kelas bukti: docs/PATH-REFERENCES.md (akses 2026-12-15–16).
+# Edit dari dashboard (Vendor & Parameter) atau file ini lalu tombol Reload Profil.
+[vendor]
+id="dzs-zhone"
+name="DZS / Zhone"
+data_model="tr098"
+extends="generic-tr098"
+priority=60
+match_oui=[]
+match_manufacturer=["DZS*", "Zhone*"]
+match_model=["HX2466GN*", "zNID*", "2424A1*", "2426A1*", "2428A1*"]
+notes="TR-098 kelas B. HX2466GN: kredensial PPPoE vendor di LANDevice.10...X_ZHONE_COM_PPPoEConfig.Username; leaf password tidak dikutip sumber. Quirk discovery: GetParameterNames NextLevel=true bisa kosong, ulangi NextLevel=false. Optik/WLAN/admin nihil."
+
+[[parameters]]
+key="dzs_pppoe_username"
+label="DZS PPPoE Username (Vendor Path)"
+group="wan"
+tier="detail"
+path_template="InternetGatewayDevice.LANDevice.10.LANHostConfigManagement.IPInterface.1.X_ZHONE_COM_PPPoEConfig.Username"
+writable=true
+sort=196

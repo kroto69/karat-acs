@@ -1,0 +1,12 @@
+# Profil vendor Satset ACS — path + kelas bukti: docs/PATH-REFERENCES.md (akses 2026-12-15–16).
+# Edit dari dashboard (Vendor & Parameter) atau file ini lalu tombol Reload Profil.
+[vendor]
+id="netlink"
+name="Netlink"
+data_model="tr098"
+extends="realtek-xpon"
+priority=75
+match_oui=[]
+match_manufacturer=["Netlink*"]
+match_model=["HG323*", "HG3221D*", "V2802DAC*"]
+notes="Netlink HG323/V2802DAC keluarga Realtek yang sama dengan VSOL; path khas nihil. Dipisah dari Hioso sebagai label/match, path tetap Realtek XPON kelas B/C."

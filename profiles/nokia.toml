@@ -1,0 +1,56 @@
+# Profil vendor Satset ACS — path + kelas bukti: docs/PATH-REFERENCES.md (akses 2026-12-15).
+# Edit dari dashboard (Vendor & Parameter) atau file ini lalu tombol Reload Profil.
+[vendor]
+id="nokia"
+name="Nokia / Alcatel-Lucent"
+data_model="tr098"
+extends="generic-tr098"
+priority=50
+match_oui=[]
+match_manufacturer=["Nokia*", "Alcatel*", "ALCL*"]
+match_model=["G-*"]
+notes="Optik X_ALU_COM/X_NOKIA GponInterfaceConfig kelas B; manual G-240W-A hanya konfirmasi optik dBm via TR-069 tanpa path."
+
+[[parameters]]
+key="rx_power"
+label="RX Power"
+group="optical"
+tier="core"
+path_template="InternetGatewayDevice.WANDevice.1.X_ALU_COM_GponInterfaceConfig.RXPower"
+alternatives=["InternetGatewayDevice.WANDevice.1.X_ALU-COM_GponInterfaceConfig.RXPower", "InternetGatewayDevice.WANDevice.1.X_NOKIA_GponInterfaceConfig.RXPower", "Device.Optical.Interface.1.X_ALU-COM_RxPower", "InternetGatewayDevice.WANDevice.1.WANOtherConfig.OpticalPower"]
+datatype="xsd:float"
+transform="dbm_auto"
+unit="dBm"
+sort=80
+
+[[parameters]]
+key="tx_power"
+label="TX Power"
+group="optical"
+tier="core"
+path_template="InternetGatewayDevice.WANDevice.1.X_ALU_COM_GponInterfaceConfig.TXPower"
+alternatives=["InternetGatewayDevice.WANDevice.1.X_ALU-COM_GponInterfaceConfig.TXPower", "InternetGatewayDevice.WANDevice.1.X_NOKIA_GponInterfaceConfig.TXPower", "InternetGatewayDevice.WANDevice.1.WANOtherConfig.TxPower"]
+datatype="xsd:float"
+transform="dbm_auto"
+unit="dBm"
+sort=90
+
+[[parameters]]
+key="wifi_password"
+label="WiFi Password"
+group="wlan"
+tier="detail"
+path_template="InternetGatewayDevice.LANDevice.1.WLANConfiguration.{i}.PreSharedKey.1.KeyPassphrase"
+alternatives=["InternetGatewayDevice.LANDevice.1.WLANConfiguration.{i}.PreSharedKey.1.PreSharedKey", "InternetGatewayDevice.LANDevice.1.WLANConfiguration.{i}.KeyPassphrase"]
+instances=[1, 5]
+writable=true
+sort=210
+
+[[parameters]]
+key="admin_password"
+label="Admin Web GUI Password"
+group="user"
+tier="detail"
+path_template="InternetGatewayDevice.User.1.Password"
+writable=true
+sort=500

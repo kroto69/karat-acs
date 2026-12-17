@@ -1,0 +1,54 @@
+# Satset ACS — satu file config. Semua bisa dioverride env ACS_*.
+# Simpan file ini dengan permission 600 bila berisi secret: chmod 600 config.toml
+
+[server]
+bind = "0.0.0.0"              # alamat dengar semua listener
+cwmp_port = 7547              # ACS URL untuk ONU: http://<IP-SERVER>:7547/
+nbi_port = 7557               # API kompatibel GenieACS
+admin_port = 5000             # dashboard admin
+db_path = "satset-acs.db"     # SQLite WAL, backup cukup copy file ini
+profiles_dir = "profiles"     # profil vendor *.toml (seed awal; sesudah itu DB yang berkuasa)
+firmware_dir = "firmware"     # file firmware hasil upload
+public_base_url = ""          # mis. "http://192.168.1.10:7547" untuk URL Download firmware; kosong = tebak dari bind+port CWMP
+cors_origins = []             # mis. ["http://localhost:5173"]; kosong = tanpa CORS
+
+[acs]
+periodic_inform_interval = 300 # detik; 2.000 ONU/300 = ±6,7 Inform/detik. Bisa diubah dari menu Pengaturan tanpa restart.
+periodic_jitter_percent = 20   # sebaran acak interval per device ±20% (anti Inform serempak sesudah listrik padam)
+standard_refresh_interval_secs = 21600 # refresh tier standard berkala per device (6 jam); Periodic biasa hanya tier core
+max_concurrent_cwmp_sessions = 64      # batas request CWMP diproses bersamaan (kelas VPS 2 core); sisanya antre
+cwmp_queue_timeout_secs = 30           # antre CWMP lebih lama dari ini -> 503 Retry-After
+max_concurrent_summons = 16            # batas summon/bulk keluar bersamaan
+discovery = false             # GetParameterNames: OFF default (whitelist saja). Nyalakan hanya untuk model baru.
+auto_refresh = true           # saat Inform, tarik tier core (Periodic) / standard (boot/berkala)
+refresh_modules = ["summary", "optical", "wan", "wlan", "lan", "hosts", "user"]
+rx_critical_dbm = -27.0       # ambang RX kritis untuk filter + webhook
+task_retention_per_device = 500
+fault_retention = 1000
+session_timeout_secs = 120
+max_body_kb = 2048            # batas body CWMP
+sync_connection_request = false  # true = set kredensial ConnectionRequest + periodic inform ke device otomatis
+connection_request_username = ""
+connection_request_password = ""
+summon_auth = "auto"          # auto | none | basic | digest
+
+[auth]
+admin_username = "admin"
+admin_password = ""           # kosong = generate acak saat first-run & dicetak SEKALI ke log; atau env ACS_ADMIN_PASSWORD
+nbi_api_key = ""              # kosong = NBI terbuka (warning keras bila bind bukan localhost)
+cpe_username = ""             # bila diisi, CPE wajib Basic Auth ke CWMP
+cpe_password = ""
+session_secret = ""           # kosong = generate & simpan di DB
+session_ttl_hours = 12
+
+[branding]
+app_name = "Satset ACS"
+accent_color = "#62A7EA"
+logo_path = ""
+
+[webhook]
+url = ""                      # POST JSON event; kosong = mati
+events = ["inform", "device_online", "device_offline", "fault", "rx_kritis"]
+
+[import]
+genieacs_nbi_url = ""         # mis. "http://192.168.1.10:7557" untuk import 1-klik

@@ -1,0 +1,20 @@
+# Profil vendor Satset ACS — path + kelas bukti: docs/PATH-REFERENCES.md (akses 2026-12-15–16).
+# Edit dari dashboard (Vendor & Parameter) atau file ini lalu tombol Reload Profil.
+[vendor]
+id="zyxel-tr181"
+name="Zyxel TR-181"
+data_model="tr181"
+extends="generic-tr181"
+priority=60
+match_oui=[]
+match_manufacturer=["Zyxel*"]
+match_model=["EX33*", "EX35*", "VMG*", "PMG53*", "PMG56*", "PX33*", "DX33*", "NR5103*"]
+notes="TR-181 kelas B (datasheet/forum). Optik memakai standar Device.Optical dBm/1000; kandidat leaf RxPower/TxPower belum terverifikasi satuan sehingga tidak dicampur ke transform yang sama. TrustDomain X_ZYXEL_RemoteManagement berbentuk object instance, belum diekspos sebagai parameter tunggal."
+
+[[parameters]]
+key="system_contact"
+label="System Contact"
+group="summary"
+tier="detail"
+path_template="Device.X_ZYXEL_System_Info.Contact"
+sort=67

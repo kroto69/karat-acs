@@ -1,0 +1,116 @@
+# Profil vendor Satset ACS — path + kelas bukti: docs/PATH-REFERENCES.md (akses 2026-12-15).
+# Edit dari dashboard (Vendor & Parameter) atau file ini lalu tombol Reload Profil.
+[vendor]
+id="huawei"
+name="Huawei"
+data_model="tr098"
+extends="generic-tr098"
+priority=50
+match_oui=[]
+match_manufacturer=["Huawei*", "HUAWEI*"]
+match_model=["HG8*", "EG8*", "HG6*", "HS8*", "HN8*"]
+notes="Optik X_GponInterafceConfig (typo CPE) kelas B; syarat WAN Service List berisi TR069 (X_HW_SERVICELIST). WiFi password PreSharedKey.1.KeyPassphrase; KeyPassphrase polos fault 9007 di EG8141A5."
+
+[[parameters]]
+key="rx_power"
+label="RX Power"
+group="optical"
+tier="core"
+path_template="InternetGatewayDevice.WANDevice.1.X_GponInterafceConfig.RXPower"
+alternatives=["InternetGatewayDevice.WANDevice.1.X_GponInterfaceConfig.RXPower", "InternetGatewayDevice.X_HW_DEBUG.AdminTR069.RxPower", "InternetGatewayDevice.WANDevice.1.X_HW_EponInterfaceConfig.RXPower", "InternetGatewayDevice.WANDevice.1.WANOtherConfig.OpticalPower", "InternetGatewayDevice.X_HW_DEBUG.AdminTR069.OpticalDiagnostic"]
+datatype="xsd:float"
+transform="dbm_auto"
+unit="dBm"
+sort=80
+
+[[parameters]]
+key="tx_power"
+label="TX Power"
+group="optical"
+tier="core"
+path_template="InternetGatewayDevice.WANDevice.1.X_GponInterafceConfig.TXPower"
+alternatives=["InternetGatewayDevice.WANDevice.1.X_GponInterfaceConfig.TXPower", "InternetGatewayDevice.X_HW_DEBUG.AdminTR069.TxPower", "InternetGatewayDevice.WANDevice.1.WANOtherConfig.TxPower"]
+datatype="xsd:float"
+transform="dbm_auto"
+unit="dBm"
+sort=90
+
+[[parameters]]
+key="wifi_password"
+label="WiFi Password"
+group="wlan"
+tier="detail"
+path_template="InternetGatewayDevice.LANDevice.1.WLANConfiguration.{i}.PreSharedKey.1.KeyPassphrase"
+alternatives=["InternetGatewayDevice.LANDevice.1.WLANConfiguration.{i}.PreSharedKey.1.PreSharedKey"]
+instances=[1, 5]
+writable=true
+sort=210
+
+[[parameters]]
+key="wan_vlan"
+label="WAN VLAN (X_HW_VLAN)"
+group="wan"
+tier="standard"
+path_template="InternetGatewayDevice.WANDevice.1.WANConnectionDevice.{i}.WANIPConnection.1.X_HW_VLAN"
+alternatives=["InternetGatewayDevice.WANDevice.1.WANConnectionDevice.{i}.WANPPPConnection.1.X_HW_VLAN"]
+instances=[1]
+datatype="xsd:unsignedInt"
+writable=true
+transform="int"
+sort=200
+
+[[parameters]]
+key="admin_password"
+label="Admin Web GUI Password"
+group="user"
+tier="detail"
+path_template="InternetGatewayDevice.UserInterface.X_HW_WebUserInfo.2.Password"
+alternatives=["InternetGatewayDevice.UserInterface.X_HW_WebUserInfo.1.Password"]
+writable=true
+sort=500
+
+[[parameters]]
+key="wan_service_list"
+label="WAN Service List (Huawei)"
+group="wan"
+tier="detail"
+path_template="InternetGatewayDevice.WANDevice.1.WANConnectionDevice.{i}.WANPPPConnection.1.X_HW_SERVICELIST"
+alternatives=["InternetGatewayDevice.WANDevice.1.WANConnectionDevice.{i}.WANIPConnection.1.X_HW_SERVICELIST"]
+instances=[1]
+writable=true
+sort=158
+
+[[parameters]]
+key="wan_binding"
+label="WAN Binding LAN/WLAN (Huawei)"
+group="wan"
+tier="detail"
+path_template="InternetGatewayDevice.WANDevice.1.WANConnectionDevice.{i}.WANPPPConnection.1.X_HW_LanInterface"
+alternatives=["InternetGatewayDevice.WANDevice.1.WANConnectionDevice.{i}.WANIPConnection.1.X_HW_LanInterface"]
+instances=[1]
+writable=true
+sort=159
+
+[[parameters]]
+key="wan_vlan_priority"
+label="WAN VLAN Priority (Huawei)"
+group="wan"
+tier="detail"
+path_template="InternetGatewayDevice.WANDevice.1.WANConnectionDevice.{i}.WANPPPConnection.1.X_HW_PRI"
+alternatives=["InternetGatewayDevice.WANDevice.1.WANConnectionDevice.{i}.WANIPConnection.1.X_HW_PRI"]
+instances=[1]
+datatype="xsd:unsignedInt"
+writable=true
+sort=160
+
+[[parameters]]
+key="wanip_vlan"
+label="WAN IPoE VLAN (Huawei)"
+group="wan"
+tier="detail"
+path_template="InternetGatewayDevice.WANDevice.1.WANConnectionDevice.{i}.WANIPConnection.1.X_HW_VLAN"
+alternatives=["InternetGatewayDevice.WANDevice.1.WANConnectionDevice.{i}.WANIPConnection.1.VLANID"]
+instances=[1]
+datatype="xsd:unsignedInt"
+writable=true
+sort=199

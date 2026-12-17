@@ -1,0 +1,50 @@
+# Profil vendor Satset ACS — path + kelas bukti: docs/PATH-REFERENCES.md (akses 2026-12-15–16).
+# Edit dari dashboard (Vendor & Parameter) atau file ini lalu tombol Reload Profil.
+[vendor]
+id="calix"
+name="Calix"
+data_model="tr098"
+extends="generic-tr098"
+priority=60
+match_oui=["487746"]
+match_manufacturer=["Calix*"]
+match_model=["844E*", "844G*", "854G*", "813G*", "GS422*"]
+notes="TR-098 kelas B; OUI 487746 dari contoh DeviceID. Optik/WLAN password/slot nihil. Quirk: subtree X_000631_Device dan AssociatedDevice bisa tidak dilaporkan GetParameterNames tetapi dijawab GetParameterValues langsung."
+
+[[parameters]]
+key="admin_username"
+label="Admin Username"
+group="user"
+tier="detail"
+path_template="InternetGatewayDevice.User.2.Username"
+writable=true
+sort=499
+
+[[parameters]]
+key="admin_password"
+label="Admin Password"
+group="user"
+tier="detail"
+path_template="InternetGatewayDevice.User.2.Password"
+writable=true
+sort=500
+
+[[parameters]]
+key="remote_access_enable"
+label="Remote Access Enable"
+group="user"
+tier="detail"
+path_template="InternetGatewayDevice.UserInterface.RemoteAccess.Enable"
+datatype="xsd:boolean"
+transform="bool"
+sort=501
+
+[[parameters]]
+key="wifi_multi_user_mimo"
+label="WiFi Multi-User MIMO (Radio 2)"
+group="wlan"
+tier="detail"
+path_template="InternetGatewayDevice.X_000631_Device.WiFi.Radio.2.MultiUserMIMOEnable"
+datatype="xsd:boolean"
+transform="bool"
+sort=255

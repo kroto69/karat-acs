@@ -1,0 +1,12 @@
+# Profil vendor Satset ACS — path + kelas bukti: docs/PATH-REFERENCES.md (akses 2026-12-15–16).
+# Edit dari dashboard (Vendor & Parameter) atau file ini lalu tombol Reload Profil.
+[vendor]
+id="global"
+name="Global"
+data_model="tr098"
+extends="realtek-xpon"
+priority=45
+match_oui=[]
+match_manufacturer=["Global*"]
+match_model=["GL-01*", "XP02*", "F670L*"]
+notes="Brand Indonesia. GL-01 rebrand VSOL V2801RGW Realtek; XP02 MediaTek dan Global F670L tree belum terbukti. F670L hanya menang bila manufacturer Global (model saja tetap ZTE). Global F670L disebut VLAN TR-069 bawaan 3010. Semua path kelas C sampai tree dump."

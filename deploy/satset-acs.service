@@ -1,0 +1,20 @@
+[Unit]
+Description=Satset ACS (TR-069 core)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=acs
+Group=acs
+WorkingDirectory=/opt/satset-acs
+ExecStart=/opt/satset-acs/satset-acs --config /opt/satset-acs/config.toml
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/opt/satset-acs
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

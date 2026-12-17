@@ -1,0 +1,96 @@
+# Profil vendor Satset ACS — path + kelas bukti: docs/PATH-REFERENCES.md (akses 2026-12-15–16).
+# Edit dari dashboard (Vendor & Parameter) atau file ini lalu tombol Reload Profil.
+[vendor]
+id="teltonika"
+name="Teltonika"
+data_model="tr181"
+extends="generic-tr181"
+priority=60
+match_oui=["001E42"]
+match_manufacturer=["Teltonika*"]
+match_model=["RUT*", "DAP140*"]
+notes="Router LTE/AP industri subset TR-181/easycwmp kelas B docs vendor, bukan ONU: RX/TX optik dimatikan. Default CWMP easycwmp/easycwmp menurut docs — ganti. Hosts/admin password nihil."
+
+[[parameters]]
+key="rx_power"
+label="RX Power"
+group="optical"
+tier="core"
+path_template=""
+enabled=false
+sort=80
+
+[[parameters]]
+key="tx_power"
+label="TX Power"
+group="optical"
+tier="core"
+path_template=""
+enabled=false
+sort=90
+
+[[parameters]]
+key="mobile_operator"
+label="Mobile Operator"
+group="wan"
+tier="standard"
+path_template="Device.MobileInfo.Modem.{i}.Operator"
+instances=[1]
+sort=135
+
+[[parameters]]
+key="mobile_conn_state"
+label="Mobile Connection State"
+group="wan"
+tier="standard"
+path_template="Device.MobileInfo.Modem.{i}.ConnState"
+instances=[1]
+sort=136
+
+[[parameters]]
+key="mobile_rssi"
+label="Mobile RSSI"
+group="wan"
+tier="standard"
+path_template="Device.MobileInfo.Modem.{i}.RSSI"
+instances=[1]
+datatype="xsd:int"
+transform="int"
+unit="dBm"
+sort=137
+
+[[parameters]]
+key="mobile_rsrp"
+label="Mobile RSRP"
+group="wan"
+tier="standard"
+path_template="Device.MobileInfo.Modem.{i}.RSRP"
+instances=[1]
+datatype="xsd:int"
+transform="int"
+unit="dBm"
+sort=138
+
+[[parameters]]
+key="mobile_rsrq"
+label="Mobile RSRQ"
+group="wan"
+tier="detail"
+path_template="Device.MobileInfo.Modem.{i}.RSRQ"
+instances=[1]
+datatype="xsd:int"
+transform="int"
+unit="dB"
+sort=139
+
+[[parameters]]
+key="mobile_sinr"
+label="Mobile SINR"
+group="wan"
+tier="detail"
+path_template="Device.MobileInfo.Modem.{i}.SINR"
+instances=[1]
+datatype="xsd:int"
+transform="int"
+unit="dB"
+sort=140

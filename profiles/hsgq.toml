@@ -1,0 +1,12 @@
+# Profil vendor Satset ACS — path + kelas bukti: docs/PATH-REFERENCES.md (akses 2026-12-15–16).
+# Edit dari dashboard (Vendor & Parameter) atau file ini lalu tombol Reload Profil.
+[vendor]
+id="hsgq"
+name="HSGQ"
+data_model="tr098"
+extends="realtek-xpon"
+priority=70
+match_oui=[]
+match_manufacturer=["HSGQ*"]
+match_model=["HSGQ*", "X130W*", "X110WC*", "X410*", "X411*", "G02ID*"]
+notes="Pasaran Indonesia dan certified HSGQ_F881 (kelas A identitas/B pasar); path khas HSGQ nihil, mewarisi kandidat Realtek XPON kelas B/C. Wajib Test Path/tree dump per model."

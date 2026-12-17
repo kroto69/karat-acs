@@ -1,0 +1,49 @@
+# Profil vendor Satset ACS — path + kelas bukti: docs/PATH-REFERENCES.md (akses 2026-12-15–16).
+# Edit dari dashboard (Vendor & Parameter) atau file ini lalu tombol Reload Profil.
+[vendor]
+id="smartrg"
+name="SmartRG / Adtran Legacy"
+data_model="tr098"
+extends="generic-tr098"
+priority=60
+match_oui=["3C9066", "00236A"]
+match_manufacturer=["SmartRG*"]
+match_model=["SR360*", "SR510*", "SR515*", "SR516*", "SR552*", "SR555*", "963138*"]
+notes="Legacy TR-098 kelas B (identitas SR555ac, provision SR515ac/SR510N); bukan Adtran SDG SmartOS. Connection Request port disebut 30005. Optik nihil (DSL/Ethernet), WLAN password/slot nihil."
+
+[[parameters]]
+key="device_origin"
+label="Device Origin"
+group="summary"
+tier="detail"
+path_template="InternetGatewayDevice.DeviceInfo.X_SMARTRG_COM_Origin"
+alternatives=["InternetGatewayDevice.DeviceInfo.X_CLEARACCESS_COM_Origin"]
+sort=67
+
+[[parameters]]
+key="wan_ifname"
+label="WAN Interface Name"
+group="wan"
+tier="detail"
+path_template="InternetGatewayDevice.WANDevice.1.WANConnectionDevice.{i}.WANPPPConnection.1.X_BROADCOM_COM_IfName"
+instances=[1]
+sort=196
+
+[[parameters]]
+key="admin_password"
+label="Support Password"
+group="user"
+tier="detail"
+path_template="InternetGatewayDevice.X_BROADCOM_COM_LoginCfg.SupportPassword"
+writable=true
+sort=500
+
+[[parameters]]
+key="ip_access_control"
+label="IP Access Control"
+group="user"
+tier="detail"
+path_template="InternetGatewayDevice.X_BROADCOM_COM_IPAddrAccCtrl.Enable"
+datatype="xsd:boolean"
+transform="bool"
+sort=501

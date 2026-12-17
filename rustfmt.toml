@@ -1,0 +1,3 @@
+# Format standar Rust; sengaja minim agar kontributor tidak berdebat soal gaya.
+edition = "2021"
+max_width = 100

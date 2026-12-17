@@ -1,0 +1,58 @@
+# Profil vendor Satset ACS — path + kelas bukti: docs/PATH-REFERENCES.md (akses 2026-12-15–16).
+# Edit dari dashboard (Vendor & Parameter) atau file ini lalu tombol Reload Profil.
+[vendor]
+id="mikrotik-routeros"
+name="MikroTik RouterOS"
+data_model="tr181"
+extends="generic-tr181"
+priority=70
+match_oui=[]
+match_manufacturer=["MikroTik*"]
+match_model=["hAP*", "RB*", "CCR*", "CRS*", "CHR*"]
+notes="Router TR-181 Issue 2 Amendment 11 (manual RouterOS, kelas B), bukan ONU: RX/TX optik dimatikan. Tree terbatas per board/firmware; PPP.Interface dan KeyPassphrase kelas C sampai verifikasi live. Download FileType 3 .alter = script RouterOS, sengaja tidak diekspos sebagai parameter."
+
+[[parameters]]
+key="rx_power"
+label="RX Power"
+group="optical"
+tier="core"
+path_template=""
+enabled=false
+sort=80
+
+[[parameters]]
+key="tx_power"
+label="TX Power"
+group="optical"
+tier="core"
+path_template=""
+enabled=false
+sort=90
+
+[[parameters]]
+key="system_identity"
+label="System Identity"
+group="summary"
+tier="standard"
+path_template="Device.DeviceInfo.X_MIKROTIK_SystemIdentity"
+writable=true
+sort=65
+
+[[parameters]]
+key="arch_name"
+label="Architecture"
+group="summary"
+tier="detail"
+path_template="Device.DeviceInfo.X_MIKROTIK_ArchName"
+sort=66
+
+[[parameters]]
+key="wifi_client_count"
+label="WiFi Client Count"
+group="wlan"
+tier="standard"
+path_template="Device.WiFi.AccessPoint.{i}.AssociatedDeviceNumberOfEntries"
+instances=[1, 2]
+datatype="xsd:unsignedInt"
+transform="int"
+sort=165

@@ -1,0 +1,30 @@
+# Profil vendor Satset ACS — path + kelas bukti: docs/PATH-REFERENCES.md (akses 2026-12-15–16).
+# Edit dari dashboard (Vendor & Parameter) atau file ini lalu tombol Reload Profil.
+[vendor]
+id="bdcom"
+name="BDCOM"
+data_model="tr098"
+extends="realtek-xpon"
+priority=70
+match_oui=[]
+match_manufacturer=["BDCOM*"]
+match_model=["GP1702*", "GP1704*", "GP1705*", "GP1706*", "P1501*"]
+notes="GP1704-4F-E Realtek RTL9603. X_RTK_ServiceType/IGMPProxy kelas B forum produksi; optik tetap kandidat Realtek kelas C. VLAN PPPoE tidak ada di tree standar (hanya custom firmware) — jangan kirim X_HW_VLAN. WAN TR-069 bisa instance 0 dan PPPoE bergantung pre-config OLT."
+
+[[parameters]]
+key="bdcom_service_type"
+label="BDCOM Service Type"
+group="wan"
+tier="detail"
+path_template="InternetGatewayDevice.WANDevice.1.WANConnectionDevice.{i}.WANPPPConnection.1.X_RTK_ServiceType"
+instances=[1]
+sort=196
+
+[[parameters]]
+key="bdcom_igmp_proxy"
+label="BDCOM IGMP Proxy"
+group="wan"
+tier="detail"
+path_template="InternetGatewayDevice.WANDevice.1.WANConnectionDevice.{i}.WANPPPConnection.1.X_RTK_IGMPProxy"
+instances=[1]
+sort=197

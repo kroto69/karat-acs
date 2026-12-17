@@ -1,0 +1,69 @@
+# Profil vendor Satset ACS — path + kelas bukti: docs/PATH-REFERENCES.md (akses 2026-12-15).
+# Edit dari dashboard (Vendor & Parameter) atau file ini lalu tombol Reload Profil.
+[vendor]
+id="cdata"
+name="CData"
+data_model="tr098"
+extends="generic-tr098"
+priority=50
+match_oui=[]
+match_manufacturer=["CDATA*", "CData*", "DATA*"]
+match_model=["FD5*"]
+notes="FD512XW-R460 single-band terverifikasi lab (slot 1-4 2.4GHz, tanpa 5GHz). Path optik mentah belum terbukti; kandidat CMCC/CT-COM/Realtek."
+
+[[parameters]]
+key="rx_power"
+label="RX Power"
+group="optical"
+tier="core"
+path_template="InternetGatewayDevice.WANDevice.1.X_CMCC_GponInterfaceConfig.RXPower"
+alternatives=["InternetGatewayDevice.WANDevice.1.X_CMCC_EponInterfaceConfig.RXPower", "InternetGatewayDevice.X_CT-COM_GponInterfaceConfig.Stats.RxPower", "InternetGatewayDevice.X_Realtek_EponInterfaceConfig.Stats.RxPower", "InternetGatewayDevice.WANDevice.1.WANOtherConfig.OpticalPower"]
+datatype="xsd:float"
+transform="dbm_auto"
+unit="dBm"
+sort=80
+
+[[parameters]]
+key="tx_power"
+label="TX Power"
+group="optical"
+tier="core"
+path_template="InternetGatewayDevice.WANDevice.1.X_CMCC_GponInterfaceConfig.TXPower"
+alternatives=["InternetGatewayDevice.X_CT-COM_GponInterfaceConfig.Stats.TxPower", "InternetGatewayDevice.X_Realtek_EponInterfaceConfig.Stats.TxPower", "InternetGatewayDevice.WANDevice.1.WANOtherConfig.TxPower"]
+datatype="xsd:float"
+transform="dbm_auto"
+unit="dBm"
+sort=90
+
+[[parameters]]
+key="wifi_ssid"
+label="WiFi SSID"
+group="wlan"
+tier="core"
+path_template="InternetGatewayDevice.LANDevice.1.WLANConfiguration.{i}.SSID"
+instances=[1]
+writable=true
+sort=200
+
+[[parameters]]
+key="wifi_password"
+label="WiFi Password"
+group="wlan"
+tier="detail"
+path_template="InternetGatewayDevice.LANDevice.1.WLANConfiguration.{i}.PreSharedKey.1.KeyPassphrase"
+alternatives=["InternetGatewayDevice.LANDevice.1.WLANConfiguration.{i}.KeyPassphrase", "InternetGatewayDevice.LANDevice.1.WLANConfiguration.{i}.PreSharedKey.1.PreSharedKey"]
+instances=[1]
+writable=true
+sort=210
+
+[[parameters]]
+key="wifi_enable"
+label="WiFi Enable"
+group="wlan"
+tier="standard"
+path_template="InternetGatewayDevice.LANDevice.1.WLANConfiguration.{i}.Enable"
+instances=[1]
+datatype="xsd:boolean"
+writable=true
+transform="bool"
+sort=220

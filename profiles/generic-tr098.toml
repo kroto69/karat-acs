@@ -1,0 +1,608 @@
+# Profil vendor Satset ACS — path + kelas bukti: docs/PATH-REFERENCES.md (akses 2026-12-15).
+# Edit dari dashboard (Vendor & Parameter) atau file ini lalu tombol Reload Profil.
+[vendor]
+id="generic-tr098"
+name="Generic TR-098"
+data_model="tr098"
+extends=""
+priority=0
+match_oui=[]
+match_manufacturer=[]
+match_model=[]
+notes="Fallback semua ONT TR-098 (InternetGatewayDevice)."
+
+[[parameters]]
+key="manufacturer"
+label="Manufacturer"
+group="summary"
+tier="standard"
+path_template="InternetGatewayDevice.DeviceInfo.Manufacturer"
+sort=10
+
+[[parameters]]
+key="model"
+label="Model / Type"
+group="summary"
+tier="standard"
+path_template="InternetGatewayDevice.DeviceInfo.ModelName"
+alternatives=["InternetGatewayDevice.DeviceInfo.ProductClass"]
+sort=20
+
+[[parameters]]
+key="product_class"
+label="Product Class"
+group="summary"
+tier="standard"
+path_template="InternetGatewayDevice.DeviceInfo.ProductClass"
+sort=30
+
+[[parameters]]
+key="serial"
+label="Serial Number"
+group="summary"
+tier="standard"
+path_template="InternetGatewayDevice.DeviceInfo.SerialNumber"
+sort=40
+
+[[parameters]]
+key="hw_version"
+label="Hardware Version"
+group="summary"
+tier="standard"
+path_template="InternetGatewayDevice.DeviceInfo.HardwareVersion"
+sort=50
+
+[[parameters]]
+key="sw_version"
+label="Software / Firmware"
+group="summary"
+tier="standard"
+path_template="InternetGatewayDevice.DeviceInfo.SoftwareVersion"
+sort=60
+
+[[parameters]]
+key="uptime"
+label="Uptime"
+group="summary"
+tier="core"
+path_template="InternetGatewayDevice.DeviceInfo.UpTime"
+datatype="xsd:unsignedInt"
+transform="int"
+unit="detik"
+sort=70
+
+[[parameters]]
+key="rx_power"
+label="RX Power"
+group="optical"
+tier="core"
+path_template="InternetGatewayDevice.WANDevice.1.WANOtherConfig.OpticalPower"
+alternatives=["InternetGatewayDevice.WANDevice.1.X_GponInterafceConfig.RXPower", "InternetGatewayDevice.WANDevice.1.X_GponInterfaceConfig.RXPower", "InternetGatewayDevice.WANDevice.1.X_CMCC_GponInterfaceConfig.RXPower", "InternetGatewayDevice.X_CT-COM_GponInterfaceConfig.Stats.RxPower", "InternetGatewayDevice.X_CT-COM_EponInterfaceConfig.Stats.RxPower", "InternetGatewayDevice.X_Realtek_EponInterfaceConfig.Stats.RxPower"]
+datatype="xsd:float"
+transform="dbm_auto"
+unit="dBm"
+sort=80
+
+[[parameters]]
+key="tx_power"
+label="TX Power"
+group="optical"
+tier="core"
+path_template="InternetGatewayDevice.WANDevice.1.WANOtherConfig.TxPower"
+alternatives=["InternetGatewayDevice.WANDevice.1.X_GponInterafceConfig.TXPower", "InternetGatewayDevice.WANDevice.1.X_GponInterfaceConfig.TXPower", "InternetGatewayDevice.X_CT-COM_GponInterfaceConfig.Stats.TxPower", "InternetGatewayDevice.X_Realtek_EponInterfaceConfig.Stats.TxPower"]
+datatype="xsd:float"
+transform="dbm_auto"
+unit="dBm"
+sort=90
+
+[[parameters]]
+key="wan_status"
+label="WAN PPPoE Status"
+group="wan"
+tier="core"
+path_template="InternetGatewayDevice.WANDevice.1.WANConnectionDevice.{i}.WANPPPConnection.1.ConnectionStatus"
+instances=[1]
+sort=100
+
+[[parameters]]
+key="wan_ip"
+label="WAN IP (PPPoE)"
+group="wan"
+tier="core"
+path_template="InternetGatewayDevice.WANDevice.1.WANConnectionDevice.{i}.WANPPPConnection.1.ExternalIPAddress"
+instances=[1]
+sort=110
+
+[[parameters]]
+key="wan_username"
+label="WAN Username"
+group="wan"
+tier="standard"
+path_template="InternetGatewayDevice.WANDevice.1.WANConnectionDevice.{i}.WANPPPConnection.1.Username"
+instances=[1]
+writable=true
+sort=120
+
+[[parameters]]
+key="wan_password"
+label="WAN Password"
+group="wan"
+tier="detail"
+path_template="InternetGatewayDevice.WANDevice.1.WANConnectionDevice.{i}.WANPPPConnection.1.Password"
+instances=[1]
+writable=true
+sort=130
+
+[[parameters]]
+key="wan_uptime"
+label="WAN Uptime"
+group="wan"
+tier="standard"
+path_template="InternetGatewayDevice.WANDevice.1.WANConnectionDevice.{i}.WANPPPConnection.1.Uptime"
+instances=[1]
+datatype="xsd:unsignedInt"
+transform="int"
+unit="detik"
+sort=140
+
+[[parameters]]
+key="wan_error"
+label="WAN Last Error"
+group="wan"
+tier="standard"
+path_template="InternetGatewayDevice.WANDevice.1.WANConnectionDevice.{i}.WANPPPConnection.1.LastConnectionError"
+instances=[1]
+sort=150
+
+[[parameters]]
+key="wanip_status"
+label="WAN IP Status"
+group="wan"
+tier="standard"
+path_template="InternetGatewayDevice.WANDevice.1.WANConnectionDevice.{i}.WANIPConnection.1.ConnectionStatus"
+instances=[1]
+sort=160
+
+[[parameters]]
+key="wanip_ip"
+label="WAN IP (IPoE/DHCP/Static)"
+group="wan"
+tier="standard"
+path_template="InternetGatewayDevice.WANDevice.1.WANConnectionDevice.{i}.WANIPConnection.1.ExternalIPAddress"
+instances=[1]
+writable=true
+sort=170
+
+[[parameters]]
+key="wanip_dns"
+label="WAN DNS"
+group="wan"
+tier="standard"
+path_template="InternetGatewayDevice.WANDevice.1.WANConnectionDevice.{i}.WANIPConnection.1.DNSServers"
+instances=[1]
+writable=true
+sort=180
+
+[[parameters]]
+key="wanip_mac"
+label="WAN MAC"
+group="wan"
+tier="standard"
+path_template="InternetGatewayDevice.WANDevice.1.WANConnectionDevice.{i}.WANIPConnection.1.MACAddress"
+instances=[1]
+sort=190
+
+[[parameters]]
+key="wifi_ssid"
+label="WiFi SSID"
+group="wlan"
+tier="core"
+path_template="InternetGatewayDevice.LANDevice.1.WLANConfiguration.{i}.SSID"
+instances=[1, 5]
+writable=true
+sort=200
+
+[[parameters]]
+key="wifi_password"
+label="WiFi Password"
+group="wlan"
+tier="detail"
+path_template="InternetGatewayDevice.LANDevice.1.WLANConfiguration.{i}.PreSharedKey.1.KeyPassphrase"
+alternatives=["InternetGatewayDevice.LANDevice.1.WLANConfiguration.{i}.KeyPassphrase", "InternetGatewayDevice.LANDevice.1.WLANConfiguration.{i}.PreSharedKey.1.PreSharedKey"]
+instances=[1, 5]
+writable=true
+sort=210
+
+[[parameters]]
+key="wifi_enable"
+label="WiFi Enable"
+group="wlan"
+tier="standard"
+path_template="InternetGatewayDevice.LANDevice.1.WLANConfiguration.{i}.Enable"
+instances=[1, 5]
+datatype="xsd:boolean"
+writable=true
+transform="bool"
+sort=220
+
+[[parameters]]
+key="wifi_channel"
+label="WiFi Channel"
+group="wlan"
+tier="detail"
+path_template="InternetGatewayDevice.LANDevice.1.WLANConfiguration.{i}.Channel"
+instances=[1, 5]
+datatype="xsd:unsignedInt"
+writable=true
+transform="int"
+sort=230
+
+[[parameters]]
+key="wifi_bssid"
+label="WiFi BSSID"
+group="wlan"
+tier="detail"
+path_template="InternetGatewayDevice.LANDevice.1.WLANConfiguration.{i}.BSSID"
+instances=[1, 5]
+sort=240
+
+[[parameters]]
+key="wifi_beacon"
+label="WiFi Security"
+group="wlan"
+tier="detail"
+path_template="InternetGatewayDevice.LANDevice.1.WLANConfiguration.{i}.BeaconType"
+instances=[1, 5]
+sort=250
+
+[[parameters]]
+key="lan_ip"
+label="LAN IP"
+group="lan"
+tier="standard"
+path_template="InternetGatewayDevice.LANDevice.1.LANHostConfigManagement.IPInterface.1.IPInterfaceIPAddress"
+writable=true
+sort=260
+
+[[parameters]]
+key="lan_mask"
+label="LAN Subnet Mask"
+group="lan"
+tier="standard"
+path_template="InternetGatewayDevice.LANDevice.1.LANHostConfigManagement.IPInterface.1.IPInterfaceSubnetMask"
+sort=270
+
+[[parameters]]
+key="dhcp_enable"
+label="DHCP Server"
+group="lan"
+tier="standard"
+path_template="InternetGatewayDevice.LANDevice.1.LANHostConfigManagement.DHCPServerEnable"
+datatype="xsd:boolean"
+writable=true
+transform="bool"
+sort=280
+
+[[parameters]]
+key="dhcp_start"
+label="DHCP Pool Start"
+group="lan"
+tier="standard"
+path_template="InternetGatewayDevice.LANDevice.1.LANHostConfigManagement.MinAddress"
+writable=true
+sort=290
+
+[[parameters]]
+key="dhcp_end"
+label="DHCP Pool End"
+group="lan"
+tier="standard"
+path_template="InternetGatewayDevice.LANDevice.1.LANHostConfigManagement.MaxAddress"
+writable=true
+sort=300
+
+[[parameters]]
+key="host_name"
+label="Client Name"
+group="hosts"
+tier="detail"
+path_template="InternetGatewayDevice.LANDevice.1.Hosts.Host.{i}.HostName"
+instances=[1, 2, 3, 4]
+sort=310
+
+[[parameters]]
+key="host_ip"
+label="Client IP"
+group="hosts"
+tier="detail"
+path_template="InternetGatewayDevice.LANDevice.1.Hosts.Host.{i}.IPAddress"
+instances=[1, 2, 3, 4]
+sort=320
+
+[[parameters]]
+key="host_mac"
+label="Client MAC"
+group="hosts"
+tier="detail"
+path_template="InternetGatewayDevice.LANDevice.1.Hosts.Host.{i}.MACAddress"
+instances=[1, 2, 3, 4]
+sort=330
+
+[[parameters]]
+key="host_active"
+label="Client Active"
+group="hosts"
+tier="detail"
+path_template="InternetGatewayDevice.LANDevice.1.Hosts.Host.{i}.Active"
+instances=[1, 2, 3, 4]
+datatype="xsd:boolean"
+transform="bool"
+sort=340
+
+[[parameters]]
+key="acs_url"
+label="ACS URL"
+group="user"
+tier="standard"
+path_template="InternetGatewayDevice.ManagementServer.URL"
+writable=true
+sort=350
+
+[[parameters]]
+key="periodic_enable"
+label="Periodic Inform"
+group="user"
+tier="standard"
+path_template="InternetGatewayDevice.ManagementServer.PeriodicInformEnable"
+datatype="xsd:boolean"
+writable=true
+transform="bool"
+sort=360
+
+[[parameters]]
+key="periodic_interval"
+label="Periodic Interval"
+group="user"
+tier="standard"
+path_template="InternetGatewayDevice.ManagementServer.PeriodicInformInterval"
+datatype="xsd:unsignedInt"
+writable=true
+transform="int"
+unit="detik"
+sort=370
+
+[[parameters]]
+key="conn_req_url"
+label="Connection Request URL"
+group="user"
+tier="standard"
+path_template="InternetGatewayDevice.ManagementServer.ConnectionRequestURL"
+sort=380
+
+[[parameters]]
+key="conn_req_user"
+label="Connection Request User"
+group="user"
+tier="standard"
+path_template="InternetGatewayDevice.ManagementServer.ConnectionRequestUsername"
+writable=true
+sort=390
+
+[[parameters]]
+key="conn_req_pass"
+label="Connection Request Password"
+group="user"
+tier="detail"
+path_template="InternetGatewayDevice.ManagementServer.ConnectionRequestPassword"
+writable=true
+sort=400
+
+[[parameters]]
+key="ntp_server"
+label="NTP Server"
+group="user"
+tier="standard"
+path_template="InternetGatewayDevice.Time.NTPServer1"
+writable=true
+sort=410
+
+[[parameters]]
+key="wan_enable"
+label="WAN PPPoE Enable"
+group="wan"
+tier="detail"
+path_template="InternetGatewayDevice.WANDevice.1.WANConnectionDevice.{i}.WANPPPConnection.1.Enable"
+instances=[1]
+datatype="xsd:boolean"
+writable=true
+transform="bool"
+sort=152
+
+[[parameters]]
+key="wan_name"
+label="WAN PPPoE Name"
+group="wan"
+tier="detail"
+path_template="InternetGatewayDevice.WANDevice.1.WANConnectionDevice.{i}.WANPPPConnection.1.Name"
+instances=[1]
+writable=true
+sort=153
+
+[[parameters]]
+key="wan_connection_type"
+label="WAN PPPoE Connection Type"
+group="wan"
+tier="detail"
+path_template="InternetGatewayDevice.WANDevice.1.WANConnectionDevice.{i}.WANPPPConnection.1.ConnectionType"
+instances=[1]
+writable=true
+sort=154
+
+[[parameters]]
+key="wan_nat_enable"
+label="WAN PPPoE NAT"
+group="wan"
+tier="detail"
+path_template="InternetGatewayDevice.WANDevice.1.WANConnectionDevice.{i}.WANPPPConnection.1.NATEnabled"
+instances=[1]
+datatype="xsd:boolean"
+writable=true
+transform="bool"
+sort=155
+
+[[parameters]]
+key="wan_mtu"
+label="WAN PPPoE MTU/MRU"
+group="wan"
+tier="detail"
+path_template="InternetGatewayDevice.WANDevice.1.WANConnectionDevice.{i}.WANPPPConnection.1.MaxMRUSize"
+instances=[1]
+datatype="xsd:unsignedInt"
+writable=true
+transform="int"
+sort=156
+
+[[parameters]]
+key="wan_vlan"
+label="WAN VLAN"
+group="wan"
+tier="detail"
+path_template="InternetGatewayDevice.WANDevice.1.WANConnectionDevice.{i}.WANPPPConnection.1.VLANID"
+alternatives=["InternetGatewayDevice.WANDevice.1.WANConnectionDevice.{i}.WANPPPConnection.1.X_ZTE-COM_VlanID", "InternetGatewayDevice.WANDevice.1.WANConnectionDevice.{i}.WANPPPConnection.1.X_HW_VLAN", "InternetGatewayDevice.WANDevice.1.WANConnectionDevice.{i}.WANPPPConnection.1.X_FH_VLAN"]
+instances=[1]
+datatype="xsd:unsignedInt"
+writable=true
+transform="int"
+sort=157
+
+[[parameters]]
+key="wanip_enable"
+label="WAN IPoE Enable"
+group="wan"
+tier="detail"
+path_template="InternetGatewayDevice.WANDevice.1.WANConnectionDevice.{i}.WANIPConnection.1.Enable"
+instances=[1]
+datatype="xsd:boolean"
+writable=true
+transform="bool"
+sort=192
+
+[[parameters]]
+key="wanip_name"
+label="WAN IPoE Name"
+group="wan"
+tier="detail"
+path_template="InternetGatewayDevice.WANDevice.1.WANConnectionDevice.{i}.WANIPConnection.1.Name"
+instances=[1]
+writable=true
+sort=193
+
+[[parameters]]
+key="wanip_connection_type"
+label="WAN IPoE Connection Type"
+group="wan"
+tier="detail"
+path_template="InternetGatewayDevice.WANDevice.1.WANConnectionDevice.{i}.WANIPConnection.1.ConnectionType"
+instances=[1]
+writable=true
+sort=194
+
+[[parameters]]
+key="wanip_nat_enable"
+label="WAN IPoE NAT"
+group="wan"
+tier="detail"
+path_template="InternetGatewayDevice.WANDevice.1.WANConnectionDevice.{i}.WANIPConnection.1.NATEnabled"
+instances=[1]
+datatype="xsd:boolean"
+writable=true
+transform="bool"
+sort=195
+
+[[parameters]]
+key="wanip_addressing_type"
+label="WAN IPoE Addressing Type"
+group="wan"
+tier="detail"
+path_template="InternetGatewayDevice.WANDevice.1.WANConnectionDevice.{i}.WANIPConnection.1.AddressingType"
+instances=[1]
+writable=true
+sort=196
+
+[[parameters]]
+key="wanip_mask"
+label="WAN IPoE Subnet Mask"
+group="wan"
+tier="detail"
+path_template="InternetGatewayDevice.WANDevice.1.WANConnectionDevice.{i}.WANIPConnection.1.SubnetMask"
+instances=[1]
+writable=true
+sort=197
+
+[[parameters]]
+key="wanip_gateway"
+label="WAN IPoE Gateway"
+group="wan"
+tier="detail"
+path_template="InternetGatewayDevice.WANDevice.1.WANConnectionDevice.{i}.WANIPConnection.1.DefaultGateway"
+instances=[1]
+writable=true
+sort=198
+
+[[parameters]]
+key="wanip_vlan"
+label="WAN IPoE VLAN"
+group="wan"
+tier="detail"
+path_template="InternetGatewayDevice.WANDevice.1.WANConnectionDevice.{i}.WANIPConnection.1.VLANID"
+alternatives=["InternetGatewayDevice.WANDevice.1.WANConnectionDevice.{i}.WANIPConnection.1.X_HW_VLAN", "InternetGatewayDevice.WANDevice.1.WANConnectionDevice.{i}.WANIPConnection.1.X_ZTE-COM_VlanID", "InternetGatewayDevice.WANDevice.1.WANConnectionDevice.{i}.WANIPConnection.1.X_FH_VLAN"]
+instances=[1]
+datatype="xsd:unsignedInt"
+writable=true
+transform="int"
+sort=199
+
+[[parameters]]
+key="wan_service_list"
+label="WAN Service List"
+group="wan"
+tier="detail"
+path_template="InternetGatewayDevice.WANDevice.1.WANConnectionDevice.{i}.WANPPPConnection.1.X_CT-COM_ServiceList"
+alternatives=["InternetGatewayDevice.WANDevice.1.WANConnectionDevice.{i}.WANIPConnection.1.X_CT-COM_ServiceList", "InternetGatewayDevice.WANDevice.1.WANConnectionDevice.{i}.WANPPPConnection.1.X_ZTE-COM_ServiceList", "InternetGatewayDevice.WANDevice.1.WANConnectionDevice.{i}.WANPPPConnection.1.X_HW_SERVICELIST", "InternetGatewayDevice.WANDevice.1.WANConnectionDevice.{i}.WANPPPConnection.1.X_FH_ServiceList", "InternetGatewayDevice.WANDevice.1.WANConnectionDevice.{i}.WANPPPConnection.1.X_CMCC_ServiceList"]
+instances=[1]
+writable=true
+sort=158
+
+[[parameters]]
+key="wan_binding"
+label="WAN Binding LAN/WLAN"
+group="wan"
+tier="detail"
+path_template="InternetGatewayDevice.WANDevice.1.WANConnectionDevice.{i}.WANPPPConnection.1.X_CT-COM_LanInterface"
+alternatives=["InternetGatewayDevice.WANDevice.1.WANConnectionDevice.{i}.WANIPConnection.1.X_CT-COM_LanInterface", "InternetGatewayDevice.WANDevice.1.WANConnectionDevice.{i}.WANPPPConnection.1.X_ZTE-COM_LanInterface", "InternetGatewayDevice.WANDevice.1.WANConnectionDevice.{i}.WANPPPConnection.1.X_FH_LanInterface", "InternetGatewayDevice.WANDevice.1.WANConnectionDevice.{i}.WANPPPConnection.1.X_CMCC_LanInterface"]
+instances=[1]
+writable=true
+sort=159
+
+[[parameters]]
+key="wan_vlan_priority"
+label="WAN VLAN Priority (802.1p)"
+group="wan"
+tier="detail"
+path_template="InternetGatewayDevice.WANDevice.1.WANConnectionDevice.{i}.WANPPPConnection.1.X_CT-COM_8021P"
+alternatives=["InternetGatewayDevice.WANDevice.1.WANConnectionDevice.{i}.WANPPPConnection.1.X_ZTE-COM_8021P", "InternetGatewayDevice.WANDevice.1.WANConnectionDevice.{i}.WANPPPConnection.1.X_HW_PRI"]
+instances=[1]
+datatype="xsd:unsignedInt"
+writable=true
+sort=160
+
+[[parameters]]
+key="wanip_mtu"
+label="WAN IPoE MTU"
+group="wan"
+tier="detail"
+path_template="InternetGatewayDevice.WANDevice.1.WANConnectionDevice.{i}.WANIPConnection.1.MaxMTUSize"
+instances=[1]
+datatype="xsd:unsignedInt"
+writable=true
+sort=161

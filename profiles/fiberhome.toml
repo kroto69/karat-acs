@@ -1,0 +1,104 @@
+# Profil vendor Satset ACS — path + kelas bukti: docs/PATH-REFERENCES.md (akses 2026-12-15).
+# Edit dari dashboard (Vendor & Parameter) atau file ini lalu tombol Reload Profil.
+[vendor]
+id="fiberhome"
+name="FiberHome"
+data_model="tr098"
+extends="generic-tr098"
+priority=50
+match_oui=[]
+match_manufacturer=["FiberHome*"]
+match_model=["HG6*", "AN5506*", "SR1041*"]
+notes="Optik X_FH_Gpon/EponInterfaceConfig kelas B (profil produksi AliJayaNet, tanpa firmware). WiFi/superuser dari HG6143D."
+
+[[parameters]]
+key="rx_power"
+label="RX Power"
+group="optical"
+tier="core"
+path_template="InternetGatewayDevice.WANDevice.1.X_FH_GponInterfaceConfig.RXPower"
+alternatives=["InternetGatewayDevice.WANDevice.1.X_FH_EponInterfaceConfig.RXPower", "InternetGatewayDevice.WANDevice.1.X_GponInterfaceConfig.RXPower", "InternetGatewayDevice.WANDevice.1.WANOtherConfig.OpticalPower", "InternetGatewayDevice.X_Realtek_EponInterfaceConfig.Stats.RxPower"]
+datatype="xsd:float"
+transform="dbm_auto"
+unit="dBm"
+sort=80
+
+[[parameters]]
+key="tx_power"
+label="TX Power"
+group="optical"
+tier="core"
+path_template="InternetGatewayDevice.WANDevice.1.X_FH_GponInterfaceConfig.TXPower"
+alternatives=["InternetGatewayDevice.WANDevice.1.X_FH_EponInterfaceConfig.TXPower", "InternetGatewayDevice.WANDevice.1.WANOtherConfig.TxPower"]
+datatype="xsd:float"
+transform="dbm_auto"
+unit="dBm"
+sort=90
+
+[[parameters]]
+key="wifi_password"
+label="WiFi Password"
+group="wlan"
+tier="detail"
+path_template="InternetGatewayDevice.LANDevice.1.WLANConfiguration.{i}.PreSharedKey.1.KeyPassphrase"
+alternatives=["InternetGatewayDevice.LANDevice.1.WLANConfiguration.{i}.PreSharedKey.1.PreSharedKey", "InternetGatewayDevice.LANDevice.1.WLANConfiguration.{i}.KeyPassphrase"]
+instances=[1, 5]
+writable=true
+sort=210
+
+[[parameters]]
+key="wan_vlan"
+label="WAN VLAN"
+group="wan"
+tier="standard"
+path_template="InternetGatewayDevice.WANDevice.1.WANConnectionDevice.{i}.WANPPPConnection.1.X_FH_VLAN"
+alternatives=["InternetGatewayDevice.WANDevice.1.WANConnectionDevice.{i}.WANPPPConnection.1.VLANID"]
+instances=[1]
+datatype="xsd:unsignedInt"
+writable=true
+transform="int"
+sort=195
+
+[[parameters]]
+key="admin_password"
+label="Admin Web GUI Password"
+group="user"
+tier="detail"
+path_template="InternetGatewayDevice.DeviceInfo.X_FH_Account.X_FH_WebUserInfo.WebSuperPassword"
+alternatives=["InternetGatewayDevice.DeviceInfo.X_FH_Account.X_FH_WebUserInfo.WebPassword"]
+writable=true
+sort=500
+
+[[parameters]]
+key="wan_service_list"
+label="WAN Service List (FiberHome)"
+group="wan"
+tier="detail"
+path_template="InternetGatewayDevice.WANDevice.1.WANConnectionDevice.{i}.WANPPPConnection.1.X_FH_ServiceList"
+alternatives=["InternetGatewayDevice.WANDevice.1.WANConnectionDevice.{i}.WANIPConnection.1.X_FH_ServiceList"]
+instances=[1]
+writable=true
+sort=158
+
+[[parameters]]
+key="wan_binding"
+label="WAN Binding LAN/WLAN (FiberHome)"
+group="wan"
+tier="detail"
+path_template="InternetGatewayDevice.WANDevice.1.WANConnectionDevice.{i}.WANPPPConnection.1.X_FH_LanInterface"
+alternatives=["InternetGatewayDevice.WANDevice.1.WANConnectionDevice.{i}.WANIPConnection.1.X_FH_LanInterface"]
+instances=[1]
+writable=true
+sort=159
+
+[[parameters]]
+key="wanip_vlan"
+label="WAN IPoE VLAN (FiberHome)"
+group="wan"
+tier="detail"
+path_template="InternetGatewayDevice.WANDevice.1.WANConnectionDevice.{i}.WANIPConnection.1.X_FH_VLAN"
+alternatives=["InternetGatewayDevice.WANDevice.1.WANConnectionDevice.{i}.WANIPConnection.1.VLANID"]
+instances=[1]
+datatype="xsd:unsignedInt"
+writable=true
+sort=199

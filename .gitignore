@@ -1,0 +1,9 @@
+/target
+*.db
+*.db-wal
+*.db-shm
+config.toml
+firmware/
+/demo-run*/
+__pycache__/
+*.pyc

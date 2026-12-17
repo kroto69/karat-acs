@@ -1,0 +1,12 @@
+# Profil vendor Satset ACS — path + kelas bukti: docs/PATH-REFERENCES.md (akses 2026-12-15–16).
+# Edit dari dashboard (Vendor & Parameter) atau file ini lalu tombol Reload Profil.
+[vendor]
+id="raisecom"
+name="Raisecom"
+data_model="tr098"
+extends="generic-tr098"
+priority=55
+match_oui=[]
+match_manufacturer=["Raisecom*"]
+match_model=["HT803*", "HT806*"]
+notes="Relevansi Indonesia tinggi (ICON+, pasar bekas HT803G-WS2), TR-069 kelas B; manufacturer string dan path spesifik nihil, chipset tidak diketahui. Profil match/label saja di atas generik kelas C — bukan klaim mapping Raisecom. Prioritas tree dump HT803G-WS2."

@@ -1,0 +1,289 @@
+# Profil vendor Satset ACS — path + kelas bukti: docs/PATH-REFERENCES.md (akses 2026-12-15).
+# Edit dari dashboard (Vendor & Parameter) atau file ini lalu tombol Reload Profil.
+[vendor]
+id="generic-tr181"
+name="Generic TR-181"
+data_model="tr181"
+extends=""
+priority=0
+match_oui=[]
+match_manufacturer=[]
+match_model=[]
+notes="Fallback TR-181. Optik standar BBF: OpticalSignalLevel/TransmitOpticalLevel satuan dBm/1000."
+
+[[parameters]]
+key="manufacturer"
+label="Manufacturer"
+group="summary"
+tier="standard"
+path_template="Device.DeviceInfo.Manufacturer"
+sort=10
+
+[[parameters]]
+key="model"
+label="Model / Type"
+group="summary"
+tier="standard"
+path_template="Device.DeviceInfo.ModelName"
+alternatives=["Device.DeviceInfo.ProductClass"]
+sort=20
+
+[[parameters]]
+key="product_class"
+label="Product Class"
+group="summary"
+tier="standard"
+path_template="Device.DeviceInfo.ProductClass"
+sort=30
+
+[[parameters]]
+key="serial"
+label="Serial Number"
+group="summary"
+tier="standard"
+path_template="Device.DeviceInfo.SerialNumber"
+sort=40
+
+[[parameters]]
+key="hw_version"
+label="Hardware Version"
+group="summary"
+tier="standard"
+path_template="Device.DeviceInfo.HardwareVersion"
+sort=50
+
+[[parameters]]
+key="sw_version"
+label="Software / Firmware"
+group="summary"
+tier="standard"
+path_template="Device.DeviceInfo.SoftwareVersion"
+sort=60
+
+[[parameters]]
+key="uptime"
+label="Uptime"
+group="summary"
+tier="core"
+path_template="Device.DeviceInfo.UpTime"
+datatype="xsd:unsignedInt"
+transform="int"
+unit="detik"
+sort=70
+
+[[parameters]]
+key="rx_power"
+label="RX Power"
+group="optical"
+tier="core"
+path_template="Device.Optical.Interface.1.OpticalSignalLevel"
+datatype="xsd:float"
+transform="div1000"
+unit="dBm"
+sort=80
+
+[[parameters]]
+key="tx_power"
+label="TX Power"
+group="optical"
+tier="core"
+path_template="Device.Optical.Interface.1.TransmitOpticalLevel"
+datatype="xsd:float"
+transform="div1000"
+unit="dBm"
+sort=90
+
+[[parameters]]
+key="wan_status"
+label="WAN PPPoE Status"
+group="wan"
+tier="core"
+path_template="Device.PPP.Interface.{i}.ConnectionStatus"
+instances=[1]
+sort=100
+
+[[parameters]]
+key="wan_username"
+label="WAN Username"
+group="wan"
+tier="standard"
+path_template="Device.PPP.Interface.{i}.Username"
+instances=[1]
+writable=true
+sort=110
+
+[[parameters]]
+key="wan_password"
+label="WAN Password"
+group="wan"
+tier="detail"
+path_template="Device.PPP.Interface.{i}.Password"
+instances=[1]
+writable=true
+sort=120
+
+[[parameters]]
+key="wan_ip"
+label="WAN IP"
+group="wan"
+tier="core"
+path_template="Device.IP.Interface.{i}.IPv4Address.1.IPAddress"
+instances=[1]
+sort=130
+
+[[parameters]]
+key="wifi_ssid"
+label="WiFi SSID"
+group="wlan"
+tier="core"
+path_template="Device.WiFi.SSID.{i}.SSID"
+instances=[1, 2]
+writable=true
+sort=140
+
+[[parameters]]
+key="wifi_password"
+label="WiFi Password"
+group="wlan"
+tier="detail"
+path_template="Device.WiFi.AccessPoint.{i}.Security.KeyPassphrase"
+instances=[1, 2]
+writable=true
+sort=150
+
+[[parameters]]
+key="wifi_enable"
+label="WiFi Enable"
+group="wlan"
+tier="standard"
+path_template="Device.WiFi.SSID.{i}.Enable"
+instances=[1, 2]
+datatype="xsd:boolean"
+writable=true
+transform="bool"
+sort=160
+
+[[parameters]]
+key="wifi_channel"
+label="WiFi Channel"
+group="wlan"
+tier="detail"
+path_template="Device.WiFi.Radio.{i}.Channel"
+instances=[1, 2]
+datatype="xsd:unsignedInt"
+writable=true
+transform="int"
+sort=170
+
+[[parameters]]
+key="lan_ip"
+label="LAN IP"
+group="lan"
+tier="standard"
+path_template="Device.IP.Interface.2.IPv4Address.1.IPAddress"
+sort=180
+
+[[parameters]]
+key="host_name"
+label="Client Name"
+group="hosts"
+tier="detail"
+path_template="Device.Hosts.Host.{i}.HostName"
+instances=[1, 2, 3, 4]
+sort=190
+
+[[parameters]]
+key="host_ip"
+label="Client IP"
+group="hosts"
+tier="detail"
+path_template="Device.Hosts.Host.{i}.IPAddress"
+instances=[1, 2, 3, 4]
+sort=200
+
+[[parameters]]
+key="host_mac"
+label="Client MAC"
+group="hosts"
+tier="detail"
+path_template="Device.Hosts.Host.{i}.PhysAddress"
+instances=[1, 2, 3, 4]
+sort=210
+
+[[parameters]]
+key="host_active"
+label="Client Active"
+group="hosts"
+tier="detail"
+path_template="Device.Hosts.Host.{i}.Active"
+instances=[1, 2, 3, 4]
+datatype="xsd:boolean"
+transform="bool"
+sort=220
+
+[[parameters]]
+key="acs_url"
+label="ACS URL"
+group="user"
+tier="standard"
+path_template="Device.ManagementServer.URL"
+writable=true
+sort=230
+
+[[parameters]]
+key="periodic_enable"
+label="Periodic Inform"
+group="user"
+tier="standard"
+path_template="Device.ManagementServer.PeriodicInformEnable"
+datatype="xsd:boolean"
+writable=true
+transform="bool"
+sort=240
+
+[[parameters]]
+key="periodic_interval"
+label="Periodic Interval"
+group="user"
+tier="standard"
+path_template="Device.ManagementServer.PeriodicInformInterval"
+datatype="xsd:unsignedInt"
+writable=true
+transform="int"
+unit="detik"
+sort=250
+
+[[parameters]]
+key="conn_req_url"
+label="Connection Request URL"
+group="user"
+tier="standard"
+path_template="Device.ManagementServer.ConnectionRequestURL"
+sort=260
+
+[[parameters]]
+key="conn_req_user"
+label="Connection Request User"
+group="user"
+tier="standard"
+path_template="Device.ManagementServer.ConnectionRequestUsername"
+writable=true
+sort=270
+
+[[parameters]]
+key="conn_req_pass"
+label="Connection Request Password"
+group="user"
+tier="detail"
+path_template="Device.ManagementServer.ConnectionRequestPassword"
+writable=true
+sort=280
+
+[[parameters]]
+key="ntp_server"
+label="NTP Server"
+group="user"
+tier="standard"
+path_template="Device.Time.NTPServer1"
+writable=true
+sort=290

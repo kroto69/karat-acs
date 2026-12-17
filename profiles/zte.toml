@@ -1,0 +1,157 @@
+# Profil vendor Satset ACS — path + kelas bukti: docs/PATH-REFERENCES.md (akses 2026-12-15).
+# Edit dari dashboard (Vendor & Parameter) atau file ini lalu tombol Reload Profil.
+[vendor]
+id="zte"
+name="ZTE"
+data_model="tr098"
+extends="generic-tr098"
+priority=50
+match_oui=[]
+match_manufacturer=["ZTE*"]
+match_model=["F6*", "F4*", "F9*"]
+notes="F670L optik kelas A (lab V9.0.10P1N12A); F660/F609 kelas B/C. WiFi password KeyPassphrase (F660/F680A). Lihat docs/PATH-REFERENCES.md."
+
+[[parameters]]
+key="rx_power"
+label="RX Power"
+group="optical"
+tier="core"
+path_template="InternetGatewayDevice.WANDevice.1.X_ZTE-COM_WANPONInterfaceConfig.RXPower"
+alternatives=["InternetGatewayDevice.WANDevice.1.X_ZTE-COM_WANPONInterfaceConfig.RxPower", "InternetGatewayDevice.WANDevice.1.X_GponInterfaceConfig.RXPower", "InternetGatewayDevice.WANDevice.1.X_GponInterafceConfig.RXPower", "InternetGatewayDevice.WANDevice.1.X_CMCC_EponInterfaceConfig.RXPower", "InternetGatewayDevice.X_CT-COM_GponInterfaceConfig.Stats.RxPower", "InternetGatewayDevice.X_CT-COM_EponInterfaceConfig.Stats.RxPower", "InternetGatewayDevice.WANDevice.1.WANOtherConfig.OpticalPower"]
+datatype="xsd:string"
+transform="dbm_auto"
+unit="dBm"
+sort=80
+
+[[parameters]]
+key="tx_power"
+label="TX Power"
+group="optical"
+tier="core"
+path_template="InternetGatewayDevice.WANDevice.1.X_ZTE-COM_WANPONInterfaceConfig.TXPower"
+alternatives=["InternetGatewayDevice.WANDevice.1.X_ZTE-COM_WANPONInterfaceConfig.TxPower", "InternetGatewayDevice.WANDevice.1.X_GponInterfaceConfig.TXPower", "InternetGatewayDevice.WANDevice.1.X_GponInterafceConfig.TXPower", "InternetGatewayDevice.X_CT-COM_GponInterfaceConfig.Stats.TxPower"]
+datatype="xsd:string"
+transform="dbm_auto"
+unit="dBm"
+sort=90
+
+[[parameters]]
+key="pon_temp"
+label="PON Temperature"
+group="optical"
+tier="standard"
+path_template="InternetGatewayDevice.WANDevice.1.X_ZTE-COM_WANPONInterfaceConfig.TransceiverTemperature"
+datatype="xsd:string"
+transform="float"
+unit="°C"
+sort=95
+
+[[parameters]]
+key="bias_current"
+label="Bias Current"
+group="optical"
+tier="standard"
+path_template="InternetGatewayDevice.WANDevice.1.X_ZTE-COM_WANPONInterfaceConfig.BiasCurrent"
+datatype="xsd:string"
+transform="float"
+unit="mA"
+sort=96
+
+[[parameters]]
+key="pon_voltage"
+label="PON Supply Voltage"
+group="optical"
+tier="detail"
+path_template="InternetGatewayDevice.WANDevice.1.X_ZTE-COM_WANPONInterfaceConfig.SupplyVoltage"
+datatype="xsd:string"
+transform="div1000"
+unit="V"
+sort=97
+
+[[parameters]]
+key="pon_status"
+label="PON Status"
+group="optical"
+tier="detail"
+path_template="InternetGatewayDevice.WANDevice.1.X_ZTE-COM_WANPONInterfaceConfig.Status"
+sort=98
+
+[[parameters]]
+key="wifi_password"
+label="WiFi Password"
+group="wlan"
+tier="detail"
+path_template="InternetGatewayDevice.LANDevice.1.WLANConfiguration.{i}.KeyPassphrase"
+alternatives=["InternetGatewayDevice.LANDevice.1.WLANConfiguration.{i}.PreSharedKey.1.KeyPassphrase", "InternetGatewayDevice.LANDevice.1.WLANConfiguration.{i}.PreSharedKey.1.PreSharedKey"]
+instances=[1, 5]
+writable=true
+sort=210
+
+[[parameters]]
+key="wan_vlan"
+label="WAN VLAN"
+group="wan"
+tier="standard"
+path_template="InternetGatewayDevice.WANDevice.1.WANConnectionDevice.{i}.WANPPPConnection.1.X_ZTE-COM_VlanID"
+alternatives=["InternetGatewayDevice.WANDevice.1.WANConnectionDevice.{i}.WANPPPConnection.1.X_ZTE-COM_VLANID", "InternetGatewayDevice.WANDevice.1.WANConnectionDevice.{i}.WANPPPConnection.1.VLANID"]
+instances=[1]
+datatype="xsd:unsignedInt"
+writable=true
+transform="int"
+sort=195
+
+[[parameters]]
+key="admin_password"
+label="Admin Web GUI Password"
+group="user"
+tier="detail"
+path_template="InternetGatewayDevice.X_ZTE-COM_UserInterface.X_ZTE-COM_WebUserInfo.AdminPassword"
+alternatives=["InternetGatewayDevice.User.1.Password", "InternetGatewayDevice.UserInterface.X_ZTE-COM_WebUserInfo.UserPassword", "InternetGatewayDevice.DeviceInfo.X_CMCC_TeleComAccount.Password"]
+writable=true
+sort=500
+
+[[parameters]]
+key="wan_service_list"
+label="WAN Service List (ZTE)"
+group="wan"
+tier="detail"
+path_template="InternetGatewayDevice.WANDevice.1.WANConnectionDevice.{i}.WANPPPConnection.1.X_ZTE-COM_ServiceList"
+alternatives=["InternetGatewayDevice.WANDevice.1.WANConnectionDevice.{i}.WANIPConnection.1.X_ZTE-COM_ServiceList"]
+instances=[1]
+writable=true
+sort=158
+
+[[parameters]]
+key="wan_binding"
+label="WAN Binding LAN/WLAN (ZTE)"
+group="wan"
+tier="detail"
+path_template="InternetGatewayDevice.WANDevice.1.WANConnectionDevice.{i}.WANPPPConnection.1.X_ZTE-COM_LanInterface"
+alternatives=["InternetGatewayDevice.WANDevice.1.WANConnectionDevice.{i}.WANIPConnection.1.X_ZTE-COM_LanInterface"]
+instances=[1]
+writable=true
+sort=159
+
+[[parameters]]
+key="wan_vlan_priority"
+label="WAN VLAN Priority (ZTE)"
+group="wan"
+tier="detail"
+path_template="InternetGatewayDevice.WANDevice.1.WANConnectionDevice.{i}.WANPPPConnection.1.X_ZTE-COM_8021P"
+alternatives=["InternetGatewayDevice.WANDevice.1.WANConnectionDevice.{i}.WANIPConnection.1.X_ZTE-COM_8021P"]
+instances=[1]
+datatype="xsd:unsignedInt"
+writable=true
+sort=160
+
+[[parameters]]
+key="wanip_vlan"
+label="WAN IPoE VLAN (ZTE)"
+group="wan"
+tier="detail"
+path_template="InternetGatewayDevice.WANDevice.1.WANConnectionDevice.{i}.WANIPConnection.1.X_ZTE-COM_VlanID"
+alternatives=["InternetGatewayDevice.WANDevice.1.WANConnectionDevice.{i}.WANIPConnection.1.VLANID"]
+instances=[1]
+datatype="xsd:unsignedInt"
+writable=true
+sort=199
