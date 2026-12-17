@@ -7,3 +7,4 @@ firmware/
 /demo-run*/
 __pycache__/
 *.pyc
+.env

@@ -1,0 +1,11 @@
+.git
+target/
+demo-run*/
+*.db
+*.db-wal
+*.db-shm
+config.toml
+.env
+firmware/
+__pycache__/
+*.pyc

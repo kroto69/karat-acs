@@ -9,9 +9,10 @@ Peta semua dokumen SatSet ACS: untuk siapa, dan urutan bacanya.
    virtual parameter + Mode Panduan, bulk, custom action; semua tanpa bongkar kode.
 3. [PROFILES.md](PROFILES.md) — 26 profil vendor bawaan dan cara reload profil.
 4. [CONFIG.md](CONFIG.md) — `config.toml`, env `ACS_*`, CLI.
-5. [SECURITY.md](SECURITY.md) — checklist sebelum expose ke publik. **Wajib**
+5. [DEPLOY.md](DEPLOY.md) — Docker Compose (paling mudah) atau binary + systemd.
+6. [SECURITY.md](SECURITY.md) — checklist sebelum expose ke publik. **Wajib**
    dibaca sebelum dashboard/NBI dibuka ke internet.
-6. [CAPACITY.md](CAPACITY.md) — skala 2.000 ONU, tier refresh, angka load test.
+7. [CAPACITY.md](CAPACITY.md) — skala 2.000 ONU, tier refresh, angka load test.
 
 ## Untuk pengembang
 

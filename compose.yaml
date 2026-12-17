@@ -1,0 +1,45 @@
+# Karat ACS — contoh Docker Compose.
+#
+# Cara pakai di VM:
+#   cp .env.example .env   # lalu isi password-nya, chmod 600 .env
+#   docker compose up -d --build
+#   docker compose logs -f karat-acs
+#
+# Secret TIDAK ditulis di file ini: isi lewat .env (tidak ikut git).
+# Alternatif: mount config.toml read-only (lihat baris volumes yang
+# dikomentari) — env ACS_* tetap menang atas config.toml.
+
+services:
+  karat-acs:
+    build: .
+    image: karat-acs:0.1.0
+    container_name: karat-acs
+    restart: unless-stopped
+    ports:
+      - "7547:7547"   # CWMP — ACS URL untuk ONU
+      - "7557:7557"   # NBI kompatibel GenieACS
+      - "5000:5000"   # Dashboard admin
+    environment:
+      # Login dashboard (buat yang kuat, beda dari password CPE).
+      ACS_ADMIN_USERNAME: ${ACS_ADMIN_USERNAME:-admin}
+      ACS_ADMIN_PASSWORD: ${ACS_ADMIN_PASSWORD:-}
+      # Basic Auth ONU -> ACS, samakan dengan setting TR-069 di ONU.
+      ACS_CPE_USERNAME: ${ACS_CPE_USERNAME:-}
+      ACS_CPE_PASSWORD: ${ACS_CPE_PASSWORD:-}
+      # API key NBI; kosong = NBI terbuka, isi bila port 7557 terjangkau luar.
+      ACS_NBI_API_KEY: ${ACS_NBI_API_KEY:-}
+      # URL yang bisa dijangkau ONU untuk Download firmware, mis.
+      # http://192.168.1.10:7547 — kosong = ditebak dari bind+port.
+      ACS_PUBLIC_BASE_URL: ${ACS_PUBLIC_BASE_URL:-}
+    volumes:
+      - karat-data:/app/data          # database SQLite (WAL)
+      - karat-firmware:/app/firmware  # file firmware hasil upload
+      # - ./config.toml:/app/config.toml:ro
+    # Beban ACS kecil (RSS ±32 MB di 1.700 ONU simulator); batas ini
+    # pagar pengaman supaya tidak mengganggu layanan lain di VM yang sama.
+    mem_limit: 256m
+    cpus: 1.0
+
+volumes:
+  karat-data:
+  karat-firmware:

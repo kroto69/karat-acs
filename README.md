@@ -1,11 +1,8 @@
 # Karat ACS
-<<<<<<< HEAD
-=======
 
 > Nama tampilan proyek: **Karat ACS** (repo publik
 > [kroto69/karat-acs](https://github.com/kroto69/karat-acs) sejak 2026-12-17).
 > Nama paket/binary internal tetap `satset-acs` untuk sekarang.
->>>>>>> fc3d62b (docs: status publik Karat ACS di kroto69/karat-acs)
 
 ACS TR-069/CWMP **core + peta ODP, all vendor, kustomisasi tanpa bongkar kode** — satu binary Rust,
 SQLite WAL satu file, tanpa Node/MongoDB. Pengganti GenieACS yang satset untuk ISP & RT/RW Net.
@@ -73,7 +70,7 @@ di luar scope — integrasi masa depan lewat webhook generik + NBI.
 ```fish
 # di folder proyek ini
 cargo build --release
-./target/release/-acs --init-config config.toml
+./target/release/satset-acs --init-config config.toml
 ./target/release/satset-acs --config config.toml
 # buka http://127.0.0.1:5000 — password admin pertama tercetak di log terminal
 ```
@@ -87,6 +84,21 @@ cargo run --example sim_cpe -- --acs http://127.0.0.1:7547/ --vendor zte --liste
 
 Install permanen Debian/Ubuntu/Armbian: `./install.sh` (build dari source + systemd).
 Binary aarch64 **tidak** disediakan jadi — build di mesin target (STB Armbian bisa, beberapa menit).
+
+### Docker (paling mudah)
+
+```bash
+git clone https://github.com/kroto69/karat-acs.git
+cd karat-acs
+cp .env.example .env && chmod 600 .env   # isi password dashboard + CPE
+docker compose up -d --build
+# dashboard http://<IP-SERVER>:5000 — ACS URL ONU http://<IP-SERVER>:7547/
+```
+
+Image multi-stage (build Rust → Debian slim, user non-root, healthcheck
+`/healthz`), data di volume `karat-data`/`karat-firmware`, batas resource
+256 MB/1 CPU sebagai pagar pengaman. Detail, alternatif `config.toml`,
+update, dan backup: [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ## Port
 

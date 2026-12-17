@@ -20,6 +20,10 @@ adalah `0.1.0`, publik di kroto69/karat-acs sejak 2026-12-17
 
 ### Ditambah
 
+- Dukungan Docker: `Dockerfile` multi-stage (build Rust, runtime
+  Debian slim non-root, healthcheck `/healthz`, volume data/firmware),
+  `compose.yaml` + `.env.example` (secret lewat `.env`, batas resource
+  256 MB/1 CPU), `.dockerignore`, dan panduan [docs/DEPLOY.md](docs/DEPLOY.md).
 - Assign massal pelanggan ke ODP: impor CSV penugasan (kunci
   serial/username PPPoE/MAC, port boleh kosong, pratinjau + laporan
   per baris, bentrok dilewati tidak ditimpa, maks 2.000 baris, satu
