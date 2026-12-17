@@ -6,18 +6,30 @@
 FROM rust:1-bookworm AS build
 WORKDIR /app
 
+# VM RAM kecil: batasi paralelisme rustc, mis.
+#   docker compose build --build-arg CARGO_BUILD_JOBS=1
+# Kosong = default cargo (sebanyak core).
+ARG CARGO_BUILD_JOBS=""
+
 # Cache dependensi: manifest dulu, baru source, supaya ubah kode tidak
 # mengunduh ulang semua crate.
 COPY Cargo.toml Cargo.lock ./
 RUN mkdir -p src \
  && echo 'fn main() {}' > src/main.rs \
  && echo '' > src/lib.rs \
- && cargo build --release \
- && rm -rf src target/release/deps/satset_acs* target/release/satset-acs*
+ && cargo build --release ${CARGO_BUILD_JOBS:+--jobs "$CARGO_BUILD_JOBS"} \
+ && rm -rf src target/release/deps/satset_acs* target/release/satset-acs* \
+      target/release/.fingerprint/satset-acs*
 
 COPY src ./src
 COPY web ./web
-RUN cargo build --release \
+# Wajib ikut stage build: src/config.rs menanamnya via include_str!.
+COPY config.example.toml ./config.example.toml
+# COPY mempertahankan mtime lama file source, jadi tanpa touch ini cargo
+# menganggap crate masih fresh dari stub dummy di atas dan binary hasil
+# build adalah main(){} kosong (container langsung exit 0, log kosong).
+RUN touch src/main.rs src/lib.rs \
+ && cargo build --release ${CARGO_BUILD_JOBS:+--jobs "$CARGO_BUILD_JOBS"} \
  && cp target/release/satset-acs /usr/local/bin/satset-acs
 
 # ---------- Runtime ----------

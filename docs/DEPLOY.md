@@ -34,6 +34,16 @@ Data persisten ada di volume bernama `karat-data` (database SQLite)
 dan `karat-firmware` (file firmware) — `docker compose down` tidak
 menghapusnya; `docker compose down -v` menghapus, hati-hati.
 
+VM RAM kecil / build kena OOM: batasi paralelisme rustc dengan
+`CARGO_BUILD_JOBS=1` di `.env` (atau shell) sebelum build — build
+lebih lama, RAM jauh lebih hemat:
+
+```bash
+echo 'CARGO_BUILD_JOBS=1' >> .env
+docker compose build
+docker compose up -d
+```
+
 Batas resource di `compose.yaml` (`mem_limit: 256m`, `cpus: 1.0`)
 adalah pagar pengaman: beban nyata ACS jauh di bawah itu (RSS ±32 MB
 di load test 1.700 ONU simulator), jadi aman berdampingan dengan

@@ -11,7 +11,12 @@
 
 services:
   karat-acs:
-    build: .
+    build:
+      context: .
+      args:
+        # VM RAM kecil: isi CARGO_BUILD_JOBS=1 di .env / shell supaya
+        # build Rust tidak paralel dan tidak kena OOM. Kosong = default.
+        CARGO_BUILD_JOBS: ${CARGO_BUILD_JOBS:-}
     image: karat-acs:0.1.0
     container_name: karat-acs
     restart: unless-stopped

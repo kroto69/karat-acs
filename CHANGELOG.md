@@ -9,6 +9,17 @@ adalah `0.1.0`, publik di kroto69/karat-acs sejak 2026-12-17
 
 ## [Unreleased]
 
+### Diperbaiki
+
+- Dockerfile: binary hasil build bisa berupa stub dummy `main(){}`
+  dari layer cache dependensi (COPY mempertahankan mtime lama, cargo
+  menganggap crate fresh) sehingga container langsung exit 0 dengan
+  log kosong dan restart loop. Sekarang `touch src/main.rs
+  src/lib.rs` + fingerprint crate dibuang sebelum build asli.
+  Sekalian `ARG CARGO_BUILD_JOBS` opsional (lewat compose dari
+  `.env`/shell) untuk membatasi paralelisme rustc di VM RAM kecil
+  supaya build tidak kena OOM.
+
 ### Diubah
 
 - Palet tampilan diganti ke Glacier Blue `#62A7EA` + Navy `#0C1B48`
