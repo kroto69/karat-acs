@@ -1,9 +1,11 @@
 # Changelog
 
-Semua perubahan penting SatSet ACS dicatat di file ini.
+Semua perubahan penting Karat ACS (paket internal `satset-acs`)
+dicatat di file ini.
 
 Format mengikuti semangat Keep a Changelog. Versi proyek saat ini
-adalah `0.1.0` dan belum dinyatakan sebagai rilis publik.
+adalah `0.1.0`, publik di kroto69/karat-acs sejak 2026-12-17
+(belum ada rilis binary/tag versi).
 
 ## [Unreleased]
 

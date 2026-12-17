@@ -25,9 +25,10 @@ Peta semua dokumen SatSet ACS: untuk siapa, dan urutan bacanya.
 6. [../CONTRIBUTING.md](../CONTRIBUTING.md) — setup dev, konvensi, checklist PR.
 7. [../CHANGELOG.md](../CHANGELOG.md) — perubahan penting per versi.
 
-## Status bukti (2026-12-16)
+## Status bukti (2026-12-17)
 
-Versi `0.1.0`, belum rilis publik. Teruji simulator + load test
-(1.500 F670L + 200 Huawei), **belum terverifikasi ONU live**.
-Angka terakhir: tes 31/31 (20 unit + 11 integrasi), profil 26/26,
-binary release 7.068.888 byte (6,74 MiB) x86_64.
+Versi `0.1.0`, publik di kroto69/karat-acs sejak 2026-12-17.
+Teruji simulator + load test (1.500 F670L + 200 Huawei),
+**belum terverifikasi ONU live**. Angka terakhir: tes 32/32
+(20 unit + 12 integrasi), profil 26/26, binary release
+7.249.816 byte (6,91 MiB) x86_64.

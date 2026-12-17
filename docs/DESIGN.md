@@ -1,10 +1,14 @@
-# Desain SatSet ACS
+# Desain Karat ACS
 
 Keputusan desain produk dan teknis, dibedakan antara yang **dikunci
 pemilik proyek** dan **pilihan implementasi** yang bisa berubah bila
 bukti lapangan berkata lain.
 
 ## Dikunci pemilik proyek
+
+- **Nama tampilan Karat ACS**, repo publik kroto69/karat-acs sejak
+  2026-12-17; nama paket/binary internal tetap `satset-acs`
+  sampai pemilik proyek memutuskan menggantinya.
 
 - **Core + peta ODP.** ACS murni, ditambah peta ODP atas keputusan
   pemilik proyek 2026-12-16 ("Odp maps add juga bro sepertinya perlu");

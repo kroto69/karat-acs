@@ -1,4 +1,11 @@
 # Karat ACS
+<<<<<<< HEAD
+=======
+
+> Nama tampilan proyek: **Karat ACS** (repo publik
+> [kroto69/karat-acs](https://github.com/kroto69/karat-acs) sejak 2026-12-17).
+> Nama paket/binary internal tetap `satset-acs` untuk sekarang.
+>>>>>>> fc3d62b (docs: status publik Karat ACS di kroto69/karat-acs)
 
 ACS TR-069/CWMP **core + peta ODP, all vendor, kustomisasi tanpa bongkar kode** — satu binary Rust,
 SQLite WAL satu file, tanpa Node/MongoDB. Pengganti GenieACS yang satset untuk ISP & RT/RW Net.

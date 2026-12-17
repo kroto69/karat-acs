@@ -1,11 +1,13 @@
-# Roadmap SatSet ACS
+# Roadmap Karat ACS
 
 Status sekarang, prioritas berikutnya berurutan, dan yang sengaja tidak
 dibangun. Tanpa janji tanggal — urutan digerakkan bukti, bukan kalender.
 
-## Status sekarang (2026-12-16)
+## Status sekarang (2026-12-17)
 
-- Versi `0.1.0`, belum rilis publik, belum push repo publik.
+- Versi `0.1.0`, **publik di [kroto69/karat-acs](https://github.com/kroto69/karat-acs)**
+  sejak 2026-12-17. Nama tampilan Karat ACS; nama paket/binary
+  internal tetap `satset-acs` sampai ada keputusan menggantinya.
 - Core ACS TR-069/CWMP satu binary Rust + SQLite WAL: CWMP :7547,
   NBI kompatibel GenieACS :7557, dashboard :5000.
 - 26 profil vendor (2 generic + 24 vendor/alias), registry parameter
