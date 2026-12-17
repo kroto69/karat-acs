@@ -258,6 +258,20 @@ impl Config {
         if let Some(v) = g("ACS_DISCOVERY") {
             self.acs.discovery = v == "1" || v.eq_ignore_ascii_case("true");
         }
+        // ConnectionRequest: kredensial ACS -> ONU untuk summon. Beda dari
+        // CPE auth (ONU -> ACS). Per-device menang; ini fallback global.
+        if let Some(v) = g("ACS_CONNECTION_REQUEST_USERNAME") {
+            self.acs.connection_request_username = v;
+        }
+        if let Some(v) = g("ACS_CONNECTION_REQUEST_PASSWORD") {
+            self.acs.connection_request_password = v;
+        }
+        if let Some(v) = g("ACS_SYNC_CONNECTION_REQUEST") {
+            self.acs.sync_connection_request = v == "1" || v.eq_ignore_ascii_case("true");
+        }
+        if let Some(v) = g("ACS_SUMMON_AUTH") {
+            self.acs.summon_auth = v.to_ascii_lowercase();
+        }
         if let Some(v) = g("ACS_WEBHOOK_URL") {
             self.webhook.url = v;
         }
@@ -322,6 +336,24 @@ mod tests {
         assert_eq!(c.acs.standard_refresh_interval_secs, 21600);
         assert_eq!(c.acs.max_concurrent_cwmp_sessions, 64);
         assert!(Config::default().validate().is_ok());
+    }
+    #[test]
+    fn env_connection_request() {
+        std::env::set_var("ACS_CONNECTION_REQUEST_USERNAME", "cr-user");
+        std::env::set_var("ACS_CONNECTION_REQUEST_PASSWORD", "cr-pass");
+        std::env::set_var("ACS_SYNC_CONNECTION_REQUEST", "true");
+        std::env::set_var("ACS_SUMMON_AUTH", "DIGEST");
+        let mut c = Config::default();
+        c.apply_env();
+        std::env::remove_var("ACS_CONNECTION_REQUEST_USERNAME");
+        std::env::remove_var("ACS_CONNECTION_REQUEST_PASSWORD");
+        std::env::remove_var("ACS_SYNC_CONNECTION_REQUEST");
+        std::env::remove_var("ACS_SUMMON_AUTH");
+        assert_eq!(c.acs.connection_request_username, "cr-user");
+        assert_eq!(c.acs.connection_request_password, "cr-pass");
+        assert!(c.acs.sync_connection_request);
+        assert_eq!(c.acs.summon_auth, "digest");
+        assert!(c.validate().is_ok());
     }
     #[test]
     fn example_toml_valid() {

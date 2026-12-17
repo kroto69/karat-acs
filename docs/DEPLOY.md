@@ -44,6 +44,14 @@ docker compose build
 docker compose up -d
 ```
 
+Summon gagal `401 ... kredensial ConnectionRequest kosong`? Itu auth
+arah sebaliknya dari CPE auth: isi `ACS_CONNECTION_REQUEST_USERNAME` dan
+`ACS_CONNECTION_REQUEST_PASSWORD` di `.env` sama dengan
+ConnectionRequestUsername/Password yang terpasang di ONU (biasanya warisan
+ACS lama), lalu `docker compose up -d`. Biarkan
+`ACS_SYNC_CONNECTION_REQUEST=false` kecuali memang mau ACS menulis
+kredensial itu ke ONU.
+
 Batas resource di `compose.yaml` (`mem_limit: 256m`, `cpus: 1.0`)
 adalah pagar pengaman: beban nyata ACS jauh di bawah itu (RSS ±32 MB
 di load test 1.700 ONU simulator), jadi aman berdampingan dengan

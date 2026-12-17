@@ -11,6 +11,13 @@ adalah `0.1.0`, publik di kroto69/karat-acs sejak 2026-12-17
 
 ### Diperbaiki
 
+- Summon ConnectionRequest: kredensial per-device kosong kini fallback ke
+  `acs.connection_request_username/password` global, dan keduanya bisa
+  diisi lewat env Docker (`ACS_CONNECTION_REQUEST_USERNAME/PASSWORD`,
+  `ACS_SYNC_CONNECTION_REQUEST`, `ACS_SUMMON_AUTH`). Ditemukan live
+  2026-12-17: device asli Inform, summon gagal 401 karena kredensial
+  kosong dan tidak ada jalur env.
+
 - Dockerfile: binary hasil build bisa berupa stub dummy `main(){}`
   dari layer cache dependensi (COPY mempertahankan mtime lama, cargo
   menganggap crate fresh) sehingga container langsung exit 0 dengan

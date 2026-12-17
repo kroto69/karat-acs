@@ -19,6 +19,7 @@ angka load test 1.500 F670L + 200 Huawei: [CAPACITY.md](CAPACITY.md).
 | `ACS_NBI_API_KEY`, `ACS_CPE_USERNAME`, `ACS_CPE_PASSWORD`, `ACS_SESSION_SECRET` | auth |
 | `ACS_PERIODIC_INFORM`, `ACS_STANDARD_REFRESH_SECS`, `ACS_MAX_CWMP_SESSIONS`, `ACS_MAX_SUMMONS`, `ACS_DISCOVERY` | perilaku ACS & skala |
 | `ACS_WEBHOOK_URL`, `ACS_GENIEACS_URL`, `ACS_APP_NAME` | integrasi/branding |
+| `ACS_CONNECTION_REQUEST_USERNAME/PASSWORD`, `ACS_SYNC_CONNECTION_REQUEST`, `ACS_SUMMON_AUTH` | summon ACS -> ONU |
 
 ## Catatan penting
 
@@ -27,8 +28,18 @@ angka load test 1.500 F670L + 200 Huawei: [CAPACITY.md](CAPACITY.md).
 - `auth.nbi_api_key` kosong + bind bukan localhost = warning keras di log. Isi, atau batasi firewall.
 - `acs.discovery = false` (default): ACS hanya meminta whitelist registry, tidak pernah
   GetParameterNames. Nyalakan sementara hanya untuk memetakan model baru.
-- `acs.sync_connection_request = true`: ACS menyet periodic inform + kredensial
-  ConnectionRequest ke device otomatis (sekali per perubahan config).
+- Dua arah auth jangan tertukar: **CPE auth** (`auth.cpe_username/password`,
+  env `ACS_CPE_*`) adalah kredensial ONU -> ACS saat Inform.
+  **ConnectionRequest** (`acs.connection_request_username/password`, env
+  `ACS_CONNECTION_REQUEST_*`) adalah kredensial ACS -> ONU saat summon.
+  Summon memakai kredensial per-device bila ada, selain itu fallback ke
+  global ini. Migrasi dari ACS lama: isi global ini sama dengan yang
+  terpasang di ONU, summon langsung jalan tanpa menulis apa pun ke ONU.
+- `acs.sync_connection_request = true` (env `ACS_SYNC_CONNECTION_REQUEST`):
+  ACS menyet periodic inform + kredensial ConnectionRequest ke device
+  otomatis (sekali per perubahan config). Ini MENULIS ke ONU — default
+  `false`, nyalakan hanya bila memang mau menyeragamkan kredensial.
+- `acs.summon_auth` (env `ACS_SUMMON_AUTH`): `auto|none|basic|digest`.
 - `server.public_base_url`: isi bila ACS di belakang NAT/proxy, supaya URL Download firmware
   yang dikirim ke ONU bisa dijangkau ONU.
 - Config berisi secret → `chmod 600 config.toml` (server memperingatkan bila longgar).

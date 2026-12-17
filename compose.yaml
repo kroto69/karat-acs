@@ -36,6 +36,11 @@ services:
       # URL yang bisa dijangkau ONU untuk Download firmware, mis.
       # http://192.168.1.10:7547 — kosong = ditebak dari bind+port.
       ACS_PUBLIC_BASE_URL: ${ACS_PUBLIC_BASE_URL:-}
+      # ConnectionRequest ACS -> ONU (summon); beda dari CPE auth ONU -> ACS.
+      ACS_CONNECTION_REQUEST_USERNAME: ${ACS_CONNECTION_REQUEST_USERNAME:-}
+      ACS_CONNECTION_REQUEST_PASSWORD: ${ACS_CONNECTION_REQUEST_PASSWORD:-}
+      ACS_SYNC_CONNECTION_REQUEST: ${ACS_SYNC_CONNECTION_REQUEST:-false}
+      ACS_SUMMON_AUTH: ${ACS_SUMMON_AUTH:-auto}
     volumes:
       - karat-data:/app/data          # database SQLite (WAL)
       - karat-firmware:/app/firmware  # file firmware hasil upload

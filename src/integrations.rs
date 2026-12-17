@@ -37,6 +37,18 @@ pub async fn summon(state: &Arc<AppState>, device_id: &str) -> Result<String, St
     if url.is_empty() {
         return Err("device belum punya ConnectionRequestURL (belum pernah Inform?)".into());
     }
+    // Kredensial per-device (hasil sync/refresh) menang; bila kosong, fallback
+    // ke kredensial global config/env. Ini kasus umum migrasi dari ACS lama:
+    // ONU sudah punya ConnectionRequest username/password, tapi ACS baru
+    // belum pernah menulis/membacanya per device.
+    let (user, pass) = if user.is_empty() {
+        (
+            state.cfg.acs.connection_request_username.clone(),
+            state.cfg.acs.connection_request_password.clone(),
+        )
+    } else {
+        (user, pass)
+    };
     let mode = state.cfg.acs.summon_auth.clone();
     let do_get = |auth: Option<String>| {
         let mut req = state.http.get(&url);
