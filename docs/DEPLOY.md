@@ -52,6 +52,38 @@ ACS lama), lalu `docker compose up -d`. Biarkan
 `ACS_SYNC_CONNECTION_REQUEST=false` kecuali memang mau ACS menulis
 kredensial itu ke ONU.
 
+### Banyak perangkat Telat Inform / Offline
+
+Status perangkat tiga tingkat dari Inform terakhir vs interval periodic
+tiap ONU: **Aktif** diam ≤ max(2× interval, 600 dtk), **Telat Inform**
+≤ max(6× interval, 3600 dtk), selebihnya **Offline**. Fleet yang
+tercatat ratusan tapi aktif sedikit biasanya periodic inform ONU-nya
+panjang/mati dari bawaan — ONU Inform sekali (boot) lalu diam.
+
+Obatnya menyeragamkan periodic inform. Urutan aman:
+
+1. Uji 10–20 ONU dulu: samakan intervalnya, pantau statusnya Aktif
+   dan bertahan.
+2. Massal dari dashboard: Pengaturan → Skala & Beban → **Terapkan
+   interval ke semua perangkat** (mengirim PeriodicInformEnable +
+   interval + jitter sebagai task; ini menulis ke ONU).
+3. Otomatis seterusnya lewat `.env` — ACS menyet periodic +
+   kredensial ConnectionRequest ke setiap ONU yang Inform:
+
+   ```bash
+   # .env — kredensial samakan dengan yang mau dipasang di ONU
+   ACS_CONNECTION_REQUEST_USERNAME=<username>
+   ACS_CONNECTION_REQUEST_PASSWORD=<password>
+   ACS_SYNC_CONNECTION_REQUEST=true
+   docker compose up -d
+   ```
+
+   Pantau angka Aktif/Telat Inform di dashboard 1–2 jam. Rollback:
+   `ACS_SYNC_CONNECTION_REQUEST=false` lalu `docker compose up -d`
+   (default memang false; ACS tidak menulis apa pun ke ONU).
+   Yang tetap Offline sesudah periodic seragam: periksa ACS URL,
+   kredensial CPE, dan jalur jaringannya.
+
 Batas resource di `compose.yaml` (`mem_limit: 256m`, `cpus: 1.0`)
 adalah pagar pengaman: beban nyata ACS jauh di bawah itu (RSS ±32 MB
 di load test 1.700 ONU simulator), jadi aman berdampingan dengan

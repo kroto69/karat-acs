@@ -1036,6 +1036,89 @@ async fn create_wan_pppoe_f670l_probe_dan_verifikasi() {
 }
 
 #[tokio::test]
+async fn create_wan_f609_deteksi_leaf_ctcom_dan_link_config() {
+    let (r, client, token) = start_test("wan-f609").await;
+    let mut sim = Sim::new("ZTE", "F609", "ZTEGCWAN609");
+    sim.strict_wan = true;
+    // F609 keluarga CT-COM: leaf service/binding CT-COM + link-config EPON
+    // level WANConnectionDevice, bukan leaf ZTE-COM F670L.
+    let base1 = "InternetGatewayDevice.WANDevice.1.WANConnectionDevice.1.WANPPPConnection.1.";
+    sim.values.insert(
+        format!("{base1}X_CT-COM_ServiceList"),
+        "TR069,INTERNET".into(),
+    );
+    sim.values.insert(
+        format!("{base1}X_CT-COM_LanInterface"),
+        "InternetGatewayDevice.LANDevice.1.LANEthernetInterfaceConfig.1".into(),
+    );
+    let link =
+        "InternetGatewayDevice.WANDevice.1.WANConnectionDevice.1.X_CT-COM_WANEponLinkConfig.";
+    sim.values.insert(format!("{link}Enable"), "1".into());
+    sim.values.insert(format!("{link}Mode"), "2".into());
+    sim.values.insert(format!("{link}VLANIDMark"), "99".into());
+    sim.session(&client, r.cwmp_addr).await;
+    let id = device_id(&client, &r, &token).await;
+    // Discovery mengisi cache parameter: deteksi leaf membaca dari sana.
+    client
+        .put(format!("http://{}/api/settings", r.admin_addr))
+        .header("authorization", auth(&token))
+        .json(&json!({"discovery": true}))
+        .send()
+        .await
+        .unwrap();
+    client
+        .post(format!(
+            "http://{}/api/devices/{id}/wan/probe",
+            r.admin_addr
+        ))
+        .header("authorization", auth(&token))
+        .send()
+        .await
+        .unwrap();
+    sim.session(&client, r.cwmp_addr).await;
+    let data = wan_data(&client, &r, &token, &id).await;
+    let leaves = &data["capabilities"]["leaves"]["pppoe"];
+    assert_eq!(leaves["service_list"]["leaf"], "X_CT-COM_ServiceList");
+    assert_eq!(leaves["service_list"]["source"], "cache");
+    assert_eq!(leaves["binding"]["leaf"], "X_CT-COM_LanInterface");
+    assert_eq!(
+        leaves["link_config"]["object"],
+        "X_CT-COM_WANEponLinkConfig"
+    );
+    assert_eq!(leaves["link_config"]["source"], "cache");
+    // Create PPPoE VLAN 100: link-config ditulis di batch Enable mati,
+    // Enable WAN tetap terakhir, leaf service/binding dari cache.
+    let resp = client
+        .post(format!("http://{}/api/devices/{id}/wan", r.admin_addr))
+        .header("authorization", auth(&token))
+        .json(
+            &json!({"kind":"pppoe","target_wcd":1,"vlan":100,"priority":5,
+            "username":"f609@isp","password":"rahasia","nat":true,"enable":true,
+            "service_list":["INTERNET"],"binding":["LAN1"]}),
+        )
+        .send()
+        .await
+        .unwrap();
+    assert!(resp.status().is_success(), "create F609: {}", resp.status());
+    sim.session(&client, r.cwmp_addr).await;
+    assert_eq!(sim.values[&format!("{link}Enable")], "1");
+    assert_eq!(sim.values[&format!("{link}Mode")], "2");
+    assert_eq!(sim.values[&format!("{link}VLANIDMark")], "100");
+    assert_eq!(sim.values[&format!("{link}802-1pMark")], "5");
+    let base2 = "InternetGatewayDevice.WANDevice.1.WANConnectionDevice.1.WANPPPConnection.2.";
+    assert_eq!(
+        sim.values[&format!("{base2}X_CT-COM_ServiceList")],
+        "INTERNET"
+    );
+    assert!(sim.values[&format!("{base2}X_CT-COM_LanInterface")]
+        .contains("LANEthernetInterfaceConfig.1"));
+    assert_eq!(sim.values[&format!("{base2}Enable")], "1");
+    let data = wan_data(&client, &r, &token, &id).await;
+    assert_eq!(data["operations"][0]["status"], "done");
+    r.shutdown();
+}
+
+#[tokio::test]
 async fn create_wan_ipoe_dhcp_edit_hapus_dan_proteksi_tr069() {
     let (r, client, token) = start_test("wan-ipoe").await;
     let mut sim = Sim::new("Huawei", "HG8245H", "HWTCWAN01");
@@ -1780,5 +1863,141 @@ async fn assign_massal_csv_bulk_search_dan_olt() {
     );
     assert!(text.contains("odp_assign_bulk"));
     let _ = odp_ids;
+    r.shutdown();
+}
+
+#[tokio::test]
+async fn status_tiga_tingkat_dan_filter() {
+    let (r, client, token) = start_test("status3").await;
+    let mut sim = Sim::new("ZTE", "F670L", "ZTEGCSTATUS");
+    sim.session(&client, r.cwmp_addr).await;
+    let get = |path: String| {
+        let (c, t) = (client.clone(), token.clone());
+        async move {
+            c.get(path)
+                .header("authorization", auth(&t))
+                .send()
+                .await
+                .unwrap()
+                .json::<Value>()
+                .await
+                .unwrap()
+        }
+    };
+    let base = format!("http://{}", r.admin_addr);
+    // Baru Inform -> active, filter active menemukan, stale/offline tidak.
+    let devs = get(format!("{base}/api/devices?filter=active")).await;
+    assert_eq!(devs["total"], 1);
+    assert_eq!(devs["items"][0]["status"], "active");
+    assert_eq!(
+        get(format!("{base}/api/devices?filter=stale")).await["total"],
+        0
+    );
+    // Mundurkan last_inform 30 menit (interval 300: stale <=3600).
+    {
+        let c = r.state.db.lock();
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_secs() as i64;
+        c.execute(
+            &format!(
+                "UPDATE devices SET last_inform={}, periodic_interval=300",
+                now - 1800
+            ),
+            [],
+        )
+        .unwrap();
+    }
+    let devs = get(format!("{base}/api/devices?filter=stale")).await;
+    assert_eq!(devs["total"], 1);
+    assert_eq!(devs["items"][0]["status"], "stale");
+    let stats = get(format!("{base}/api/stats")).await;
+    assert_eq!(stats["stale"], 1);
+    assert_eq!(stats["active"], 0);
+    // Mundurkan 2 jam -> offline.
+    {
+        let c = r.state.db.lock();
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_secs() as i64;
+        c.execute(
+            &format!("UPDATE devices SET last_inform={}", now - 7200),
+            [],
+        )
+        .unwrap();
+    }
+    assert_eq!(
+        get(format!("{base}/api/devices?filter=offline")).await["total"],
+        1
+    );
+    r.shutdown();
+}
+
+#[tokio::test]
+async fn detail_satset_odp_lite_ports_dan_etag_index() {
+    let (r, client, token) = start_test("detail-satset").await;
+    let base = format!("http://{}", r.admin_addr);
+    let a = auth(&token);
+    // Satu ODP + device terpasang langsung di DB.
+    let odp_id: i64 = {
+        let c = r.state.db.lock();
+        c.execute(
+            "INSERT INTO odp(name,latitude,longitude,capacity,olt,pon_port) VALUES('ODP-LITE',-6.9,110.4,16,'OLT-1','PON1')",
+            [],
+        )
+        .unwrap();
+        let id = c.last_insert_rowid();
+        c.execute(
+            "INSERT INTO devices(id,manufacturer,model,serial,vendor_id,odp_id,odp_port) VALUES('dev-lite','ZTE','F670L','SN-LITE','zte',?1,3)",
+            [id],
+        )
+        .unwrap();
+        id
+    };
+    // lite: opsi dropdown tanpa penghuni semua ODP.
+    let lite: Value = client
+        .get(format!("{base}/api/odp?lite=1"))
+        .header("Authorization", &a)
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(lite["items"][0]["name"], "ODP-LITE");
+    assert_eq!(lite["items"][0]["filled"], 1);
+    assert!(lite["items"][0].get("devices").is_none());
+    // ports: penghuni satu ODP saja.
+    let ports: Value = client
+        .get(format!("{base}/api/odp/{odp_id}/ports"))
+        .header("Authorization", &a)
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(ports["devices"][0]["port"], 3);
+    assert_eq!(ports["devices"][0]["serial"], "SN-LITE");
+    // Index: ETag lalu revalidasi 304 tanpa body.
+    let first = client.get(format!("{base}/")).send().await.unwrap();
+    assert_eq!(first.status(), 200);
+    let etag = first
+        .headers()
+        .get("etag")
+        .unwrap()
+        .to_str()
+        .unwrap()
+        .to_string();
+    let second = client
+        .get(format!("{base}/"))
+        .header("If-None-Match", &etag)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(second.status(), 304);
+    assert!(second.bytes().await.unwrap().is_empty());
     r.shutdown();
 }

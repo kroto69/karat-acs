@@ -9,7 +9,7 @@
 //! penyedia tile, tidak pernah lewat atau disimpan server.
 
 use super::auth::{err, guard};
-use crate::db::{collect_rows, now};
+use crate::db::{self, collect_rows, now};
 use crate::AppState;
 use axum::extract::{Path, Query, State};
 use axum::http::{header, HeaderMap, StatusCode};
@@ -103,42 +103,43 @@ fn odp_list(st: &AppState, q: &HashMap<String, String>) -> Vec<Value> {
         .map(|s| s.trim().to_lowercase())
         .filter(|s| !s.is_empty());
     let c = st.db.lock();
-    let mut rows = collect_rows(
-        &c,
+    let odp_sql = format!(
         "SELECT o.id,o.name,o.latitude,o.longitude,o.address,o.capacity,o.notes,\
          o.created_at,o.updated_at,COALESCE(o.olt,'') AS olt,COALESCE(o.pon_port,'') AS pon_port,\
          COUNT(d.id) AS filled,\
          COALESCE(SUM(d.online),0) AS online,\
          COALESCE(SUM(CASE WHEN d.id IS NOT NULL AND d.online=0 THEN 1 ELSE 0 END),0) AS offline,\
+         COALESCE(SUM(CASE WHEN d.id IS NOT NULL AND ({status_sql})='stale' THEN 1 ELSE 0 END),0) AS stale,\
          COALESCE(SUM(CASE WHEN d.rx_dbm IS NOT NULL AND d.rx_dbm<=?1 THEN 1 ELSE 0 END),0) AS critical \
          FROM odp o LEFT JOIN devices d ON d.odp_id=o.id \
          GROUP BY o.id ORDER BY lower(o.name)",
-        &[&critical],
-        |r| {
-            Ok(json!({
-                "id": r.get::<_, i64>("id")?,
-                "name": r.get::<_, String>("name")?,
-                "latitude": r.get::<_, f64>("latitude")?,
-                "longitude": r.get::<_, f64>("longitude")?,
-                "address": r.get::<_, String>("address")?,
-                "capacity": r.get::<_, i64>("capacity")?,
-                "notes": r.get::<_, String>("notes")?,
-                "olt": r.get::<_, String>("olt")?,
-                "pon_port": r.get::<_, String>("pon_port")?,
-                "created_at": r.get::<_, Option<i64>>("created_at")?,
-                "updated_at": r.get::<_, Option<i64>>("updated_at")?,
-                "filled": r.get::<_, i64>("filled")?,
-                "online": r.get::<_, i64>("online")?,
-                "offline": r.get::<_, i64>("offline")?,
-                "critical": r.get::<_, i64>("critical")?,
-                "devices": [],
-            }))
-        },
+        status_sql = db::STATUS_SQL
     );
+    let mut rows = collect_rows(&c, &odp_sql, &[&critical], |r| {
+        Ok(json!({
+            "id": r.get::<_, i64>("id")?,
+            "name": r.get::<_, String>("name")?,
+            "latitude": r.get::<_, f64>("latitude")?,
+            "longitude": r.get::<_, f64>("longitude")?,
+            "address": r.get::<_, String>("address")?,
+            "capacity": r.get::<_, i64>("capacity")?,
+            "notes": r.get::<_, String>("notes")?,
+            "olt": r.get::<_, String>("olt")?,
+            "pon_port": r.get::<_, String>("pon_port")?,
+            "created_at": r.get::<_, Option<i64>>("created_at")?,
+            "updated_at": r.get::<_, Option<i64>>("updated_at")?,
+            "filled": r.get::<_, i64>("filled")?,
+            "online": r.get::<_, i64>("online")?,
+            "offline": r.get::<_, i64>("offline")?,
+            "stale": r.get::<_, i64>("stale")?,
+            "critical": r.get::<_, i64>("critical")?,
+            "devices": [],
+        }))
+    });
     // Penghuni port semua ODP dalam satu query, dikelompokkan di memori.
     let occupants = collect_rows(
         &c,
-        "SELECT odp_id,odp_port,id,serial,manufacturer,model,online,rx_dbm,ssid,wan_ip,notes \
+        "SELECT odp_id,odp_port,id,serial,manufacturer,model,online,last_inform,periodic_interval,rx_dbm,ssid,wan_ip,notes \
          FROM devices WHERE odp_id IS NOT NULL ORDER BY odp_id,odp_port",
         &[],
         |r| {
@@ -151,6 +152,11 @@ fn odp_list(st: &AppState, q: &HashMap<String, String>) -> Vec<Value> {
                     "manufacturer": r.get::<_, Option<String>>("manufacturer")?,
                     "model": r.get::<_, Option<String>>("model")?,
                     "online": r.get::<_, i64>("online")? != 0,
+                    "status": db::device_status(
+                        r.get::<_, Option<i64>>("last_inform")?,
+                        r.get::<_, Option<i64>>("periodic_interval")?,
+                        db::now(),
+                    ),
                     "rx_dbm": r.get::<_, Option<f64>>("rx_dbm")?,
                     "ssid": r.get::<_, Option<String>>("ssid")?,
                     "wan_ip": r.get::<_, Option<String>>("wan_ip")?,
@@ -221,7 +227,57 @@ pub(super) async fn list_odp(
     if let Err(r) = guard(&st, &headers) {
         return r;
     }
+    // ?lite=1 untuk kartu ODP di detail device: tanpa penghuni semua ODP
+    // (980 device terpasang = payload >200 KB), cukup opsi dropdown.
+    // Penghuni satu ODP diambil on-demand lewat /api/odp/{id}/ports.
+    if q.get("lite").map(|v| v == "1").unwrap_or(false) {
+        let c = st.db.lock();
+        let items = collect_rows(
+            &c,
+            "SELECT o.id,o.name,o.capacity,COALESCE(o.olt,'') AS olt,\
+             COALESCE(o.pon_port,'') AS pon_port,COUNT(d.id) AS filled \
+             FROM odp o LEFT JOIN devices d ON d.odp_id=o.id \
+             GROUP BY o.id ORDER BY lower(o.name)",
+            &[],
+            |r| {
+                Ok(json!({
+                    "id": r.get::<_, i64>("id")?,
+                    "name": r.get::<_, String>("name")?,
+                    "capacity": r.get::<_, i64>("capacity")?,
+                    "olt": r.get::<_, String>("olt")?,
+                    "pon_port": r.get::<_, String>("pon_port")?,
+                    "filled": r.get::<_, i64>("filled")?,
+                }))
+            },
+        );
+        return Json(json!({"items": items})).into_response();
+    }
     Json(json!({"items": odp_list(&st, &q)})).into_response()
+}
+
+/// Penghuni port satu ODP saja (dropdown port di detail device).
+pub(super) async fn odp_ports(
+    State(st): State<Arc<AppState>>,
+    headers: HeaderMap,
+    Path(id): Path<i64>,
+) -> Response {
+    if let Err(r) = guard(&st, &headers) {
+        return r;
+    }
+    let c = st.db.lock();
+    let devices = collect_rows(
+        &c,
+        "SELECT odp_port,id,serial FROM devices WHERE odp_id=?1 ORDER BY odp_port",
+        &[&id],
+        |r| {
+            Ok(json!({
+                "port": r.get::<_, Option<i64>>(0)?,
+                "device_id": r.get::<_, String>(1)?,
+                "serial": r.get::<_, Option<String>>(2)?,
+            }))
+        },
+    );
+    Json(json!({"devices": devices})).into_response()
 }
 
 fn name_taken(st: &AppState, name: &str, except_id: Option<i64>) -> bool {

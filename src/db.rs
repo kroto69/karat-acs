@@ -27,7 +27,7 @@ CREATE TABLE IF NOT EXISTS devices(
   conn_req_url TEXT, conn_req_user TEXT, conn_req_pass TEXT,
   periodic_interval INTEGER, first_seen INTEGER, last_inform INTEGER, last_ip TEXT,
   online INTEGER DEFAULT 1, rx_dbm REAL, tx_dbm REAL, uptime INTEGER,
-  wan_ip TEXT, ssid TEXT, notes TEXT DEFAULT '', tags TEXT DEFAULT '[]',
+  wan_ip TEXT, ssid TEXT, pppoe_username TEXT, notes TEXT DEFAULT '', tags TEXT DEFAULT '[]',
   last_full_refresh INTEGER);
 CREATE INDEX IF NOT EXISTS idx_devices_serial ON devices(serial);
 CREATE INDEX IF NOT EXISTS idx_devices_vendor ON devices(vendor_id);
@@ -95,8 +95,8 @@ pub fn default_tier_for_key(key: &str) -> &'static str {
     match key {
         "uptime" | "rx_power" | "tx_power" | "wan_status" | "wan_ip" | "wifi_ssid" => "core",
         "wan_password" | "wifi_password" | "wifi_channel" | "wifi_bssid" | "wifi_beacon"
-        | "host_name" | "host_ip" | "host_mac" | "host_active" | "conn_req_pass"
-        | "admin_password" => "detail",
+        | "host_name" | "host_ip" | "host_mac" | "host_active" | "host_interface"
+        | "wifi_clients" | "wifi_enable_extra" | "conn_req_pass" | "admin_password" => "detail",
         _ => "standard",
     }
 }
@@ -122,6 +122,19 @@ fn migrate(conn: &Connection) -> Result<(), String> {
     // Peta ODP: device menunjuk ODP + port-nya. Kolom nullable agar device
     // lama tetap valid; indeks unik parsial menjamin satu port satu device
     // di level database, bukan hanya validasi handler.
+    if !cols("devices").iter().any(|c| c == "pppoe_username") {
+        conn.execute("ALTER TABLE devices ADD COLUMN pppoe_username TEXT", [])
+            .map_err(|e| e.to_string())?;
+        // Backfill dari parameter tersimpan agar daftar langsung terisi
+        // tanpa menunggu refresh berikutnya.
+        let _ = conn.execute(
+            "UPDATE devices SET pppoe_username=(SELECT value FROM params \
+             WHERE params.device_id=devices.id \
+             AND params.path LIKE '%WANPPPConnection%.Username' \
+             AND params.value<>'' ORDER BY params.path LIMIT 1)",
+            [],
+        );
+    }
     if !cols("devices").iter().any(|c| c == "odp_id") {
         conn.execute("ALTER TABLE devices ADD COLUMN odp_id INTEGER", [])
             .map_err(|e| e.to_string())?;
@@ -264,6 +277,37 @@ impl Db {
     }
 }
 
+/// Status tiga tingkat turunan Inform terakhir vs interval periodic aktual
+/// per device (interval kosong/0 dianggap 300 detik):
+/// - "active"  : diam <= max(2x interval, 600 dtk) — melapor sesuai jadwal.
+/// - "stale"   : lewat active tapi <= max(6x interval, 3600 dtk) — Telat
+///   Inform; ONU mungkin hidup tapi periodic-nya panjang/mati.
+/// - "offline" : lebih lama dari itu, atau belum pernah Inform.
+///
+/// Kolom `online` lama tidak diubah (webhook/kompatibilitas tetap).
+pub fn device_status(
+    last_inform: Option<i64>,
+    periodic_interval: Option<i64>,
+    now: i64,
+) -> &'static str {
+    let Some(last) = last_inform else {
+        return "offline";
+    };
+    let interval = periodic_interval.filter(|v| *v > 0).unwrap_or(300);
+    let diam = now - last;
+    if diam <= (2 * interval).max(600) {
+        "active"
+    } else if diam <= (6 * interval).max(3600) {
+        "stale"
+    } else {
+        "offline"
+    }
+}
+
+/// Ekspresi SQL yang sama persis dengan `device_status`, untuk filter dan
+/// hitungan agregat tanpa memuat semua device. Kolom tanpa prefix tabel.
+pub const STATUS_SQL: &str = "CASE WHEN last_inform IS NULL THEN 'offline'     WHEN CAST(strftime('%s','now') AS INTEGER) - last_inform <= MAX(COALESCE(NULLIF(periodic_interval,0),300)*2, 600) THEN 'active'     WHEN CAST(strftime('%s','now') AS INTEGER) - last_inform <= MAX(COALESCE(NULLIF(periodic_interval,0),300)*6, 3600) THEN 'stale'     ELSE 'offline' END";
+
 pub fn row_device(r: &rusqlite::Row) -> rusqlite::Result<Value> {
     let tags: String = r.get("tags")?;
     Ok(json!({
@@ -281,10 +325,16 @@ pub fn row_device(r: &rusqlite::Row) -> rusqlite::Result<Value> {
         "last_inform": r.get::<_, Option<i64>>("last_inform")?,
         "last_ip": r.get::<_, Option<String>>("last_ip")?,
         "online": r.get::<_, i64>("online")? != 0,
+        "status": device_status(
+            r.get::<_, Option<i64>>("last_inform")?,
+            r.get::<_, Option<i64>>("periodic_interval")?,
+            now(),
+        ),
         "rx_dbm": r.get::<_, Option<f64>>("rx_dbm")?,
         "tx_dbm": r.get::<_, Option<f64>>("tx_dbm")?,
         "uptime": r.get::<_, Option<i64>>("uptime")?,
         "wan_ip": r.get::<_, Option<String>>("wan_ip")?,
+        "pppoe_username": r.get::<_, Option<String>>("pppoe_username").unwrap_or(None),
         "ssid": r.get::<_, Option<String>>("ssid")?,
         "notes": r.get::<_, Option<String>>("notes")?,
         "tags": serde_json::from_str::<Value>(&tags).unwrap_or(json!([])),
@@ -298,7 +348,7 @@ pub fn row_device(r: &rusqlite::Row) -> rusqlite::Result<Value> {
     }))
 }
 pub const DEVICE_COLS: &str = "id,oui,manufacturer,model,product_class,serial,data_model,vendor_id,\
-conn_req_url,periodic_interval,first_seen,last_inform,last_ip,online,rx_dbm,tx_dbm,uptime,wan_ip,ssid,notes,tags,last_full_refresh,odp_id,odp_port";
+conn_req_url,periodic_interval,first_seen,last_inform,last_ip,online,rx_dbm,tx_dbm,uptime,wan_ip,ssid,pppoe_username,notes,tags,last_full_refresh,odp_id,odp_port";
 
 pub fn get_device(db: &Db, id: &str) -> Option<Value> {
     let c = db.lock();
@@ -355,4 +405,26 @@ where
         }
     };
     rows
+}
+
+#[cfg(test)]
+mod status_tests {
+    use super::device_status;
+    #[test]
+    fn ambang_status_tiga_tingkat() {
+        let now = 1_000_000;
+        // interval 300: active <=600, stale <=3600
+        assert_eq!(device_status(Some(now - 600), Some(300), now), "active");
+        assert_eq!(device_status(Some(now - 601), Some(300), now), "stale");
+        assert_eq!(device_status(Some(now - 3600), Some(300), now), "stale");
+        assert_eq!(device_status(Some(now - 3601), Some(300), now), "offline");
+        // interval panjang 3600: active <=7200, stale <=21600
+        assert_eq!(device_status(Some(now - 7200), Some(3600), now), "active");
+        assert_eq!(device_status(Some(now - 7201), Some(3600), now), "stale");
+        assert_eq!(device_status(Some(now - 21601), Some(3600), now), "offline");
+        // interval kosong/0 -> 300; belum pernah Inform -> offline
+        assert_eq!(device_status(Some(now - 601), None, now), "stale");
+        assert_eq!(device_status(Some(now - 601), Some(0), now), "stale");
+        assert_eq!(device_status(None, Some(300), now), "offline");
+    }
 }

@@ -67,3 +67,32 @@ datatype="xsd:boolean"
 writable=true
 transform="bool"
 sort=220
+
+[[parameters]]
+key="wifi_ssid_extra"
+label="WiFi SSID Tambahan"
+group="wlan"
+tier="standard"
+path_template=""
+enabled=false
+sort=201
+
+[[parameters]]
+key="wifi_clients"
+label="WiFi Client Count"
+group="wlan"
+tier="detail"
+path_template="InternetGatewayDevice.LANDevice.1.WLANConfiguration.{i}.TotalAssociations"
+instances=[1]
+datatype="xsd:unsignedInt"
+transform="int"
+sort=255
+
+[[parameters]]
+key="wifi_enable_extra"
+label="WiFi Enable Tambahan"
+group="wlan"
+tier="detail"
+path_template=""
+enabled=false
+sort=221

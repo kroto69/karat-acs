@@ -119,6 +119,14 @@ impl Sim {
     fn fault_xml(wrap: &dyn Fn(String) -> String, code: &str) -> String {
         wrap(format!("<soap-env:Fault><faultcode>Client</faultcode><faultstring>CWMP fault</faultstring><detail><cwmp:Fault><FaultCode>{code}</FaultCode><FaultString>Invalid parameter name</FaultString></cwmp:Fault></detail></soap-env:Fault>"))
     }
+
+    fn instance_of(path: &str, marker: &str) -> usize {
+        path.split(marker)
+            .nth(1)
+            .and_then(|r| r.split('.').next())
+            .and_then(|n| n.parse().ok())
+            .unwrap_or(1)
+    }
     fn value_for(&self, path: &str) -> String {
         if let Some(v) = self.values.get(path) {
             return v.clone();
@@ -163,18 +171,54 @@ impl Sim {
         {
             String::new()
         } else if p.ends_with(".SSID") {
-            "WiFi-Simulator".into()
+            let i = Self::instance_of(p, "WLANConfiguration.");
+            [
+                "WiFi-Simulator",
+                "WiFi-Tamu",
+                "WiFi-Keluarga",
+                "WiFi-IoT",
+                "WiFi-Simulator-5G",
+            ]
+            .get(i - 1)
+            .unwrap_or(&"WiFi-Simulator")
+            .to_string()
         } else if p.ends_with(".Enable")
             || p.ends_with("DHCPServerEnable")
             || p.ends_with(".Active")
         {
             "1".into()
         } else if p.ends_with(".Channel") {
-            "6".into()
+            let i = Self::instance_of(p, "WLANConfiguration.");
+            ["6", "1", "11", "6", "36"]
+                .get(i - 1)
+                .unwrap_or(&"6")
+                .to_string()
+        } else if p.ends_with("TotalAssociations") || p.ends_with("AssociatedDeviceNumberOfEntries")
+        {
+            let i = Self::instance_of(p, "WLANConfiguration.");
+            ["3", "1", "2", "0", "4"]
+                .get(i - 1)
+                .unwrap_or(&"0")
+                .to_string()
+        } else if p.ends_with("InterfaceType") {
+            let i = Self::instance_of(p, "Hosts.Host.");
+            if i.is_multiple_of(3) {
+                "Ethernet".into()
+            } else {
+                "802.11".into()
+            }
+        } else if p.ends_with("Layer1Interface") {
+            "Device.WiFi.SSID.1".into()
+        } else if (p.ends_with("MACAddress") || p.ends_with("PhysAddress"))
+            && p.contains("Hosts.Host.")
+        {
+            format!("AA:BB:CC:DD:EE:{:02X}", Self::instance_of(p, "Hosts.Host."))
         } else if p.ends_with("BSSID") || p.ends_with("MACAddress") || p.ends_with("PhysAddress") {
             "AA:BB:CC:DD:EE:01".into()
         } else if p.ends_with("BeaconType") {
             "11i".into()
+        } else if p.ends_with("IPAddress") && p.contains("Hosts.Host.") {
+            format!("192.168.1.{}", 100 + Self::instance_of(p, "Hosts.Host."))
         } else if p.ends_with("IPAddress") {
             "192.168.1.100".into()
         } else if p.ends_with("IPInterfaceIPAddress") {
@@ -186,7 +230,18 @@ impl Sim {
         } else if p.ends_with("MaxAddress") {
             "192.168.1.200".into()
         } else if p.ends_with("HostName") {
-            "HP-Pelanggan".into()
+            let i = Self::instance_of(p, "Hosts.Host.");
+            [
+                "HP-Pelanggan",
+                "Laptop-Kerja",
+                "TV-Ruang-Tamu",
+                "Printer",
+                "CCTV-Depan",
+                "Tablet-Anak",
+            ]
+            .get(i - 1)
+            .map(|v| v.to_string())
+            .unwrap_or_else(|| format!("Klien-{i}"))
         } else if p.ends_with("DNSServers") {
             "8.8.8.8,1.1.1.1".into()
         } else if p.ends_with("NTPServer1") {
@@ -540,6 +595,24 @@ fn main() {
                     ("X_HW_SERVICELIST", "TR069,INTERNET"),
                 ] {
                     v.insert(format!("{base}{leaf}"), val.to_string());
+                }
+                // F460/F609 keluarga CT-COM: leaf service/binding CT-COM +
+                // link-config level WCD (jalur deteksi leaf + VLAN CT-COM).
+                let m = args.model.to_ascii_uppercase();
+                if m.contains("F460") || m.contains("F609") {
+                    v.insert(format!("{base}X_CT-COM_ServiceList"), "TR069,INTERNET".into());
+                    v.insert(
+                        format!("{base}X_CT-COM_LanInterface"),
+                        "InternetGatewayDevice.LANDevice.1.LANEthernetInterfaceConfig.1".into(),
+                    );
+                    let link = if m.contains("F609") {
+                        "InternetGatewayDevice.WANDevice.1.WANConnectionDevice.1.X_CT-COM_WANEponLinkConfig."
+                    } else {
+                        "InternetGatewayDevice.WANDevice.1.WANConnectionDevice.1.X_CT-COM_WANGponLinkConfig."
+                    };
+                    v.insert(format!("{link}Enable"), "1".into());
+                    v.insert(format!("{link}Mode"), "2".into());
+                    v.insert(format!("{link}VLANIDMark"), "99".into());
                 }
                 v
             },

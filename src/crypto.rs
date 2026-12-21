@@ -175,7 +175,124 @@ pub fn md5_hex(data: &[u8]) -> String {
         .collect()
 }
 
+/// Challenge Digest terparse (RFC 2617/7616).
+#[derive(Debug, Default, Clone)]
+pub struct DigestChallenge {
+    pub realm: String,
+    pub nonce: String,
+    pub qop: Option<String>,
+    pub opaque: Option<String>,
+    pub algorithm: String,
+    pub stale: bool,
+}
+
+/// Parse header WWW-Authenticate yang mungkin memuat beberapa skema
+/// (mis. `Basic realm="x", Digest realm="y", nonce="...", qop="auth,auth-int"`).
+/// Parser menghormati quoted-string: koma dan `=` di dalam tanda kutip bukan
+/// pemisah — parser lama memecah per koma sehingga qop/realm/opaque rusak.
+pub fn parse_digest_challenge(header: &str) -> Option<DigestChallenge> {
+    // Temukan skema Digest di awal token (bukan di dalam quoted-string).
+    let bytes = header.as_bytes();
+    let mut i = 0;
+    let mut in_q = false;
+    let mut start = None;
+    while i < bytes.len() {
+        match bytes[i] {
+            b'\\' if in_q => i += 1,
+            b'"' => in_q = !in_q,
+            _ if !in_q
+                && (i == 0 || bytes[i - 1] == b',' || bytes[i - 1] == b' ')
+                && header[i..].len() >= 6
+                && header[i..i + 6].eq_ignore_ascii_case("digest")
+                && header[i + 6..].starts_with(|c: char| c.is_whitespace()) =>
+            {
+                start = Some(i + 6);
+                break;
+            }
+            _ => {}
+        }
+        i += 1;
+    }
+    let rest = &header[start?..];
+    let mut ch = DigestChallenge {
+        algorithm: "MD5".into(),
+        ..Default::default()
+    };
+    let b = rest.as_bytes();
+    let mut i = 0;
+    while i < b.len() {
+        while i < b.len() && (b[i] == b',' || b[i].is_ascii_whitespace()) {
+            i += 1;
+        }
+        if i >= b.len() {
+            break;
+        }
+        // Nama atribut; berhenti bila ketemu skema lain (token tanpa '=').
+        let ks = i;
+        while i < b.len() && (b[i].is_ascii_alphanumeric() || b[i] == b'-' || b[i] == b'_') {
+            i += 1;
+        }
+        if ks == i {
+            break;
+        }
+        let key = rest[ks..i].to_ascii_lowercase();
+        while i < b.len() && b[i].is_ascii_whitespace() {
+            i += 1;
+        }
+        if i >= b.len() || b[i] != b'=' {
+            break; // skema auth berikutnya, bukan atribut Digest lagi
+        }
+        i += 1;
+        while i < b.len() && b[i].is_ascii_whitespace() {
+            i += 1;
+        }
+        let value = if i < b.len() && b[i] == b'"' {
+            i += 1;
+            let mut v = String::new();
+            while i < b.len() && b[i] != b'"' {
+                if b[i] == b'\\' && i + 1 < b.len() {
+                    i += 1;
+                }
+                // Salin satu char UTF-8 utuh.
+                let ch_len = rest[i..].chars().next().map(|c| c.len_utf8()).unwrap_or(1);
+                v.push_str(&rest[i..i + ch_len]);
+                i += ch_len;
+            }
+            i += 1; // kutip penutup
+            v
+        } else {
+            let vs = i;
+            while i < b.len() && b[i] != b',' && !b[i].is_ascii_whitespace() {
+                i += 1;
+            }
+            rest[vs..i].to_string()
+        };
+        match key.as_str() {
+            "realm" => ch.realm = value,
+            "nonce" => ch.nonce = value,
+            "qop" => ch.qop = Some(value),
+            "opaque" => ch.opaque = Some(value),
+            "algorithm" => ch.algorithm = value,
+            "stale" => ch.stale = value.eq_ignore_ascii_case("true"),
+            _ => {}
+        }
+    }
+    if ch.nonce.is_empty() {
+        None
+    } else {
+        Some(ch)
+    }
+}
+
+fn quote_digest(v: &str) -> String {
+    v.replace('\\', "\\\\").replace('"', "\\\"")
+}
+
 /// Bangun header Authorization Digest dari challenge WWW-Authenticate.
+/// Mendukung algorithm MD5, MD5-sess, SHA-256, SHA-256-sess dan qop
+/// auth/auth-int (auth-int mengasumsikan body kosong: summon = GET tanpa
+/// body). Algorithm lain -> None agar pemanggil bisa memberi diagnostik,
+/// bukan diam-diam menjawab dengan MD5 yang pasti ditolak.
 pub fn digest_auth_header(
     challenge: &str,
     user: &str,
@@ -183,40 +300,76 @@ pub fn digest_auth_header(
     method: &str,
     uri: &str,
 ) -> Option<String> {
-    let get = |key: &str| -> Option<String> {
-        for part in challenge.split(',') {
-            let part = part.trim().trim_start_matches("Digest").trim();
-            if let Some((k, v)) = part.split_once('=') {
-                if k.trim().eq_ignore_ascii_case(key) {
-                    return Some(v.trim().trim_matches('"').to_string());
-                }
-            }
-        }
-        None
+    let ch = parse_digest_challenge(challenge)?;
+    digest_auth_header_cnonce(&ch, user, pass, method, uri, &random_token(8))
+}
+
+pub fn digest_auth_header_cnonce(
+    ch: &DigestChallenge,
+    user: &str,
+    pass: &str,
+    method: &str,
+    uri: &str,
+    cnonce: &str,
+) -> Option<String> {
+    let algo = ch.algorithm.to_ascii_uppercase();
+    let (sess, hash): (bool, fn(&[u8]) -> String) = match algo.as_str() {
+        "MD5" => (false, md5_hex),
+        "MD5-SESS" => (true, md5_hex),
+        "SHA-256" => (false, sha256_hex),
+        "SHA-256-SESS" => (true, sha256_hex),
+        _ => return None,
     };
-    let realm = get("realm").unwrap_or_default();
-    let nonce = get("nonce")?;
-    let qop = get("qop");
-    let opaque = get("opaque");
-    let ha1 = md5_hex(format!("{user}:{realm}:{pass}").as_bytes());
-    let ha2 = md5_hex(format!("{method}:{uri}").as_bytes());
-    let (response, extra) = if let Some(q) = &qop {
-        let qv = q.split(',').next().unwrap_or("auth").trim();
-        let cnonce = random_token(8);
-        let nc = "00000001";
+    // qop bisa daftar "auth,auth-int": pilih auth bila ditawarkan.
+    let qop = ch.qop.as_ref().and_then(|q| {
+        let opts: Vec<&str> = q.split(',').map(|s| s.trim()).collect();
+        if opts.iter().any(|o| o.eq_ignore_ascii_case("auth")) {
+            Some("auth")
+        } else if opts.iter().any(|o| o.eq_ignore_ascii_case("auth-int")) {
+            Some("auth-int")
+        } else {
+            None
+        }
+    });
+    let mut ha1 = hash(format!("{user}:{}:{pass}", ch.realm).as_bytes());
+    if sess {
+        ha1 = hash(format!("{ha1}:{}:{cnonce}", ch.nonce).as_bytes());
+    }
+    let ha2 = if qop == Some("auth-int") {
+        hash(format!("{method}:{uri}:{}", hash(b"")).as_bytes())
+    } else {
+        hash(format!("{method}:{uri}").as_bytes())
+    };
+    let nc = "00000001";
+    let (response, extra) = if let Some(qv) = qop {
         (
-            md5_hex(format!("{ha1}:{nonce}:{nc}:{cnonce}:{qv}:{ha2}").as_bytes()),
-            format!(", qop={qv}, nc={nc}, cnonce=\"{cnonce}\""),
+            hash(format!("{ha1}:{}:{nc}:{cnonce}:{qv}:{ha2}", ch.nonce).as_bytes()),
+            format!(", qop={qv}, nc={nc}, cnonce=\"{}\"", quote_digest(cnonce)),
+        )
+    } else if sess {
+        // Tanpa qop tapi -sess: cnonce tetap wajib dikirim (RFC 2617 §3.2.2).
+        (
+            hash(format!("{ha1}:{}:{ha2}", ch.nonce).as_bytes()),
+            format!(", cnonce=\"{}\"", quote_digest(cnonce)),
         )
     } else {
         (
-            md5_hex(format!("{ha1}:{nonce}:{ha2}").as_bytes()),
+            hash(format!("{ha1}:{}:{ha2}", ch.nonce).as_bytes()),
             String::new(),
         )
     };
-    let mut h = format!("Digest username=\"{user}\", realm=\"{realm}\", nonce=\"{nonce}\", uri=\"{uri}\", response=\"{response}\"{extra}");
-    if let Some(op) = opaque {
-        h += &format!(", opaque=\"{op}\"");
+    let mut h = format!(
+        "Digest username=\"{}\", realm=\"{}\", nonce=\"{}\", uri=\"{}\", response=\"{response}\"{extra}",
+        quote_digest(user),
+        quote_digest(&ch.realm),
+        quote_digest(&ch.nonce),
+        quote_digest(uri),
+    );
+    if !ch.algorithm.is_empty() {
+        h += &format!(", algorithm={}", ch.algorithm);
+    }
+    if let Some(op) = &ch.opaque {
+        h += &format!(", opaque=\"{}\"", quote_digest(op));
     }
     Some(h)
 }
@@ -250,15 +403,61 @@ mod tests {
         assert!(!verify_password("salah", &h));
     }
     #[test]
-    fn digest_header_builds() {
-        let h = digest_auth_header(
-            "Digest realm=\"acs\", nonce=\"abc123\", qop=\"auth\"",
-            "user",
-            "pass",
-            "GET",
-            "/",
+    fn digest_rfc2617_vector() {
+        // Contoh resmi RFC 2617 §3.5: response harus persis ini.
+        let ch = parse_digest_challenge(
+            "Digest realm=\"testrealm@host.com\", qop=\"auth,auth-int\", \
+             nonce=\"dcd98b7102dd2f0e8b11d0f600bfb0c093\", \
+             opaque=\"5ccc069c403ebaf9f0171e9517f40e41\"",
         )
         .unwrap();
-        assert!(h.contains("username=\"user\"") && h.contains("response="));
+        let h = digest_auth_header_cnonce(
+            &ch,
+            "Mufasa",
+            "Circle Of Life",
+            "GET",
+            "/dir/index.html",
+            "0a4f113b",
+        )
+        .unwrap();
+        assert!(
+            h.contains("response=\"6629fae49393a05397450978507c4ef1\""),
+            "{h}"
+        );
+        assert!(h.contains("qop=auth,"), "{h}"); // auth dipilih, bukan auth-int
+        assert!(
+            h.contains("opaque=\"5ccc069c403ebaf9f0171e9517f40e41\""),
+            "{h}"
+        );
+    }
+    #[test]
+    fn digest_parse_quoted_commas_and_schemes() {
+        let ch = parse_digest_challenge(
+            "Basic realm=\"x\", Digest realm=\"acs, home\", nonce=\"n1\", \
+             qop=\"auth-int,auth\", algorithm=MD5-sess, stale=true",
+        )
+        .unwrap();
+        assert_eq!(ch.realm, "acs, home");
+        assert_eq!(ch.algorithm, "MD5-sess");
+        assert!(ch.stale);
+        // MD5-sess: HA1 di-hash ulang dengan nonce+cnonce.
+        let h = digest_auth_header_cnonce(&ch, "u", "p", "GET", "/", "cn").unwrap();
+        let ha1 = md5_hex(format!("{}:n1:cn", md5_hex(b"u:acs, home:p")).as_bytes());
+        let ha2 = md5_hex(b"GET:/");
+        let expect = md5_hex(format!("{ha1}:n1:00000001:cn:auth:{ha2}").as_bytes());
+        assert!(h.contains(&format!("response=\"{expect}\"")), "{h}");
+    }
+    #[test]
+    fn digest_auth_int_and_unknown_algorithm() {
+        let ch =
+            parse_digest_challenge("Digest realm=\"r\", nonce=\"n\", qop=\"auth-int\"").unwrap();
+        let h = digest_auth_header_cnonce(&ch, "u", "p", "GET", "/?a=1", "cn").unwrap();
+        let ha1 = md5_hex(b"u:r:p");
+        let ha2 = md5_hex(format!("GET:/?a=1:{}", md5_hex(b"")).as_bytes());
+        let expect = md5_hex(format!("{ha1}:n:00000001:cn:auth-int:{ha2}").as_bytes());
+        assert!(h.contains(&format!("response=\"{expect}\"")), "{h}");
+        let bad = parse_digest_challenge("Digest realm=\"r\", nonce=\"n\", algorithm=SHA-512-256")
+            .unwrap();
+        assert!(digest_auth_header_cnonce(&bad, "u", "p", "GET", "/", "cn").is_none());
     }
 }

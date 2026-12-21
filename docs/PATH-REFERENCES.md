@@ -266,16 +266,20 @@ bukti akhir tetap satu F670L asli.
   Username/Password → binding → DHCPEnable. Tanpa Name/MaxMRU, tanpa
   reboot. Sumber:
   https://git.alijaya.com/alijayanet/TR069-RUST/raw/branch/main/src/api/mod.rs
-- **Rust-ACS Fajriyandi** adalah fork/edit TR069-RUST. README-nya
-  mengklaim WAN CRUD: tambah WAN (PPPoE Routed, FiberHome, Bridge
-  PPP/IP, VLAN, binding LAN/SSID, opsi ZTE F670L), edit inline, hapus
-  WAN, plus Port Forwarding CRUD; screenshot
-  `docs/screenshots/04-detail-wan-masked.png`. Tetapi file kodenya
-  tidak terindeks dan halaman yang terbuka hanya README + screenshot,
-  jadi path/urutan CWMP Fajri **tidak terverifikasi** dan tidak boleh
-  diasumsikan identik dengan AliJayaNet. Urutan SatSet mengikuti kode
-  AliJayaNet + sumber produksi di bawah. Lisensi keduanya tetap tidak
-  terbukti MIT. Sumber: https://forgejo.fajriyandi.com/Yandi/Rust-ACS
+- **Rust-ACS Fajriyandi** adalah fork/edit TR069-RUST. Awalnya hanya
+  README + screenshot yang terbaca (2026-12-16). **Pembacaan kode
+  2026-12-19** dari repo GitHub publik `fajriyandi/Rust-ACS`
+  (`src/api/mod.rs` add_wan_config, `src/cwmp/mod.rs`,
+  `web/js/pages/device/tabs/wan.js`) memverifikasi perilakunya
+  (kelas B): cek cache WCD, AddObject WCD/child, satu SPV semua
+  field dengan Enable di tengah, tanpa rollback, tanpa guard WAN
+  TR069. Dua ide perilakunya diadopsi clean-room ke Karat
+  2026-12-19 (fakta perilaku saja, kode tidak disalin; lisensi repo
+  mereka tetap tidak ada): (1) deteksi leaf ServiceList/binding/
+  VLAN dari cache parameter device (CT-COM/ZTE-COM/HW/FH/CMCC),
+  fallback profil; (2) VLAN CT-COM level WANConnectionDevice untuk
+  ZTE F460/F609 di bawah. Enable terakhir + rollback + guard TR069
+  Karat dipertahankan, tidak mengikuti urutan mereka.
 - **Safrinnetwork GACS `Add_Wan`** hanya catatan isian UI (Conn Mode,
   Service List, binding), bukan provision (B):
   https://github.com/safrinnetwork/GACS-Ubuntu-22.04/blob/21eaf5fe/Add_Wan
@@ -326,12 +330,16 @@ https://forum.genieacs.com/t/cant-create-wanip-connection/505/2
 | Vendor | ServiceList | VLAN | Binding | Kelas |
 |---|---|---|---|---|
 | ZTE F670L/F660 | `X_ZTE-COM_ServiceList` | `X_ZTE-COM_VlanID` | `X_ZTE-COM_LanInterface` | B |
+| ZTE F460/F609 (CT-COM) | `X_CT-COM_ServiceList` | `WANConnectionDevice.{i}.X_CT-COM_WANGponLinkConfig` (F460) / `X_CT-COM_WANEponLinkConfig` (F609): `Enable`+`Mode=2`+`VLANIDMark` (+`802-1pMark`) | `X_CT-COM_LanInterface` | B |
 | Huawei | `X_HW_SERVICELIST` | `X_HW_VLAN` | `X_HW_LANBIND.{Lan1..4,SSID1,SSID5}Enable`=1 | B |
 | FiberHome | `X_FH_ServiceList` | `X_FH_VLAN` (varian `X_FH_VLANID`, `VLANEnable`+`VLANId` juga teramati) | `X_FH_LanInterface` | B/C |
 | CIOT/GM220 | `X_CMCC_ServiceList` (fallback) | `X_CT-COM_VlanID`/`X_CMCC_VLANIDMark` + mode | `X_CMCC_LanInterface` | B/C |
 | CData/Global | belum terbukti | belum terbukti | belum terbukti | C |
 
-Sumber: deteksi leaf + fallback AliJayaNet `mod.rs` (B), agent
+Sumber: deteksi leaf + fallback AliJayaNet `mod.rs` (B), pembacaan
+kode Fajri 2026-12-19 (B, lihat di atas), contoh link-config
+`Enable=true, Mode=2, VLANIDMark=400` dokumentasi HALNy
+https://halny.com/knowledge-base/tr-069/ (B), agent
 CIOT/GM220 (B)
 https://git.alijaya.com/alijayanet/genieacs-multitab-mod/raw/commit/3339a30569f9408436347cb350a4a7eb439c04da/agent.py,
 forum EG8145 (B) https://forum.genieacs.com/t/refactoring-provisioning-script/5653.
@@ -353,8 +361,15 @@ daftar (Safrin kolom Wan Interface; AliJaya prepend base path).
    InstanceNumber. (B AliJaya/manual Huawei; A CWMP)
 3. SPV batch-1: Enable=0, ConnectionType, Name, NAT, ServiceList,
    VLAN, prioritas bila diisi, binding, Username/Password atau
-   AddressingType+static/DNS, MTU/MRU. Satu leaf invalid menggagalkan
-   batch atomik — kegagalan tampil per langkah, bukan diam-diam.
+   AddressingType+static/DNS, MTU/MRU. Leaf ServiceList/binding/
+   VLAN/prioritas diambil dari deteksi cache device dulu, fallback
+   registry profil; wizard menampilkan leaf + sumbernya. Untuk
+   F460/F609 (atau link-config CT-COM terdeteksi di cache),
+   `Enable+Mode=2+VLANIDMark` (+`802-1pMark` bila prioritas diisi)
+   level WANConnectionDevice ditulis di batch ini, sebelum Enable
+   WAN terakhir; leaf VLAN koneksi hanya ditulis bila terdeteksi di
+   cache. Satu leaf invalid menggagalkan batch atomik — kegagalan
+   tampil per langkah, bukan diam-diam.
 4. SPV batch-2: Enable=1 terakhir. Bukti campuran: kode AliJaya
    Enable di awal satu batch (B); saran grup GenieACS Indonesia untuk
    F670 fault: isi Conn Mode→Name→Enable terakhir (C)

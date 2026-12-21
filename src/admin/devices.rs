@@ -37,15 +37,19 @@ pub(super) async fn list_devices(
     let mut where_sql = String::from(" WHERE 1=1");
     let mut args: Vec<Box<dyn rusqlite::types::ToSql>> = vec![];
     if let Some(search) = q.get("search").filter(|v| !v.is_empty()) {
-        where_sql += " AND (lower(id) LIKE ? OR lower(COALESCE(serial,'')) LIKE ? OR lower(COALESCE(model,'')) LIKE ? OR lower(COALESCE(wan_ip,'')) LIKE ? OR lower(COALESCE(ssid,'')) LIKE ?)";
+        where_sql += " AND (lower(id) LIKE ? OR lower(COALESCE(serial,'')) LIKE ? OR lower(COALESCE(model,'')) LIKE ? OR lower(COALESCE(wan_ip,'')) LIKE ? OR lower(COALESCE(ssid,'')) LIKE ? OR lower(COALESCE(pppoe_username,'')) LIKE ?)";
         let pat = format!("%{}%", search.to_lowercase());
-        for _ in 0..5 {
+        for _ in 0..6 {
             args.push(Box::new(pat.clone()));
         }
     }
     match q.get("filter").map(|s| s.as_str()) {
+        // Status tiga tingkat turunan last_inform + interval aktual.
+        Some("active") => where_sql += &format!(" AND ({})='active'", db::STATUS_SQL),
+        Some("stale") => where_sql += &format!(" AND ({})='stale'", db::STATUS_SQL),
+        Some("offline") => where_sql += &format!(" AND ({})='offline'", db::STATUS_SQL),
+        // Legacy: kolom online lama (webhook/kompatibilitas).
         Some("online") => where_sql += " AND online=1",
-        Some("offline") => where_sql += " AND online=0",
         Some("critical") => {
             where_sql += " AND rx_dbm IS NOT NULL AND rx_dbm<=?";
             args.push(Box::new(st.setting_f64("rx_critical_dbm", -27.0)));

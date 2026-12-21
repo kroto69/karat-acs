@@ -33,8 +33,8 @@ use devices::{
     list_devices, simple_task, test_path, update_device,
 };
 use odp::{
-    assign_odp, create_odp, delete_odp, export_odp_csv, import_odp_csv, list_odp, unassign_odp,
-    update_odp,
+    assign_odp, create_odp, delete_odp, export_odp_csv, import_odp_csv, list_odp, odp_ports,
+    unassign_odp, update_odp,
 };
 use odp_bulk::{
     assign_bulk, assign_template_csv, export_unassigned_csv, import_assign_csv, list_unassigned,
@@ -53,9 +53,48 @@ use wan::{wan_create, wan_delete, wan_edit, wan_list, wan_probe, wan_rollback};
 
 const INDEX_HTML: &str = include_str!("../../web/index.html");
 
+/// UI satu file ±450 KB: ETag + revalidasi membuat reload dashboard di
+/// HP/LAN cukup 304 tanpa kirim ulang body, tapi revisi UI tetap langsung
+/// terlihat sesudah update binary (ETag berubah mengikuti isi).
+fn index_etag() -> &'static str {
+    static ETAG: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    ETAG.get_or_init(|| {
+        // FNV-1a 64: cukup untuk validator cache, bukan keamanan.
+        let mut h: u64 = 0xcbf29ce484222325;
+        for b in INDEX_HTML.bytes() {
+            h ^= b as u64;
+            h = h.wrapping_mul(0x100000001b3);
+        }
+        format!("\"{:x}-{}\"", h, INDEX_HTML.len())
+    })
+}
+
+async fn index(headers: axum::http::HeaderMap) -> axum::response::Response {
+    use axum::http::{header, HeaderValue, StatusCode};
+    use axum::response::IntoResponse;
+    let etag = index_etag();
+    let fresh = headers
+        .get(header::IF_NONE_MATCH)
+        .and_then(|v| v.to_str().ok())
+        .map(|v| v.split(',').any(|t| t.trim() == etag || t.trim() == "*"))
+        .unwrap_or(false);
+    if fresh {
+        let mut resp = StatusCode::NOT_MODIFIED.into_response();
+        let h = resp.headers_mut();
+        h.insert(header::ETAG, HeaderValue::from_str(etag).unwrap());
+        h.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-cache"));
+        return resp;
+    }
+    let mut resp = Html(INDEX_HTML).into_response();
+    let h = resp.headers_mut();
+    h.insert(header::ETAG, HeaderValue::from_str(etag).unwrap());
+    h.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-cache"));
+    resp
+}
+
 pub fn router(state: Arc<AppState>) -> Router {
     Router::new()
-        .route("/", get(|| async { Html(INDEX_HTML) }))
+        .route("/", get(index))
         .route("/healthz", get(|| async { "ok" }))
         .route("/api/login", post(login))
         .route("/api/me", get(me))
@@ -101,6 +140,7 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/api/odp/unassign", post(unassign_odp))
         .route("/api/odp/{id}", put(update_odp).delete(delete_odp))
         .route("/api/odp/{id}/assign", post(assign_odp))
+        .route("/api/odp/{id}/ports", get(odp_ports))
         .route("/api/odp/{id}/assign-bulk", post(assign_bulk))
         .route("/api/odp/search", get(search_odp))
         .route("/api/odp/unassigned", get(list_unassigned))

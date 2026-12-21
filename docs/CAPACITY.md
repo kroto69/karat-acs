@@ -14,8 +14,8 @@ tidak lagi menarik semua parameter.
 | Tier | Kapan dipanggil | F670L |
 |---|---|---|
 | **core** | tiap Periodic Inform | **7 path, 1 RPC** |
-| **standard** | device baru, BOOT/BOOTSTRAP, VALUE CHANGE, manual "Muat Ulang Data", atau berkala (default tiap 6 jam/device) | core+standard = **36 path, 1 RPC** |
-| **detail** | hanya tombol "Refresh Lengkap" eksplisit | semua = **82 path, 3 RPC** (chunk 40; naik dari 65 sejak parameter WAN write tier detail masuk 2026-12-16) |
+| **standard** | device baru, BOOT/BOOTSTRAP, VALUE CHANGE, manual "Muat Ulang Data", atau berkala (default tiap 6 jam/device) | core+standard = **39 path, 1 RPC** (SSID 2–4 ikut standard sejak 2026-12-19) |
+| **detail** | hanya tombol "Refresh Lengkap" eksplisit | semua = **165 path, 5 RPC** (chunk 40; naik dari 82 sejak WiFi 5 SSID + hosts 16 klien masuk 2026-12-19, hanya Refresh Lengkap manual) |
 
 Tier per parameter bisa diubah dari dashboard: **ACS → Vendor & Parameter →
 Edit Parameter → Tier refresh**, tanpa ubah kode dan tanpa restart. Parameter
@@ -38,7 +38,7 @@ sesi — sudah ada di Inform DeviceId dan tersimpan; masuk tier standard.
 Alternatif RX ZTE bila path utama fault: `X_CT-COM_GponInterfaceConfig.Stats.RXPower`,
 `X_CT-COM_EponInterfaceConfig.Stats.RXPower`, `WANOtherConfig.OpticalPower`.
 
-### Tier standard tambahan F670L (29 path; total standard 36)
+### Tier standard tambahan F670L (32 path; total standard 39)
 
 | Key | Path |
 |---|---|

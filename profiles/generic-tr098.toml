@@ -203,13 +203,23 @@ writable=true
 sort=200
 
 [[parameters]]
+key="wifi_ssid_extra"
+label="WiFi SSID Tambahan"
+group="wlan"
+tier="standard"
+path_template="InternetGatewayDevice.LANDevice.1.WLANConfiguration.{i}.SSID"
+instances=[2, 3, 4]
+writable=true
+sort=201
+
+[[parameters]]
 key="wifi_password"
 label="WiFi Password"
 group="wlan"
 tier="detail"
 path_template="InternetGatewayDevice.LANDevice.1.WLANConfiguration.{i}.PreSharedKey.1.KeyPassphrase"
 alternatives=["InternetGatewayDevice.LANDevice.1.WLANConfiguration.{i}.KeyPassphrase", "InternetGatewayDevice.LANDevice.1.WLANConfiguration.{i}.PreSharedKey.1.PreSharedKey"]
-instances=[1, 5]
+instances=[1, 2, 3, 4, 5]
 writable=true
 sort=210
 
@@ -226,12 +236,24 @@ transform="bool"
 sort=220
 
 [[parameters]]
+key="wifi_enable_extra"
+label="WiFi Enable Tambahan"
+group="wlan"
+tier="detail"
+path_template="InternetGatewayDevice.LANDevice.1.WLANConfiguration.{i}.Enable"
+instances=[2, 3, 4]
+datatype="xsd:boolean"
+writable=true
+transform="bool"
+sort=221
+
+[[parameters]]
 key="wifi_channel"
 label="WiFi Channel"
 group="wlan"
 tier="detail"
 path_template="InternetGatewayDevice.LANDevice.1.WLANConfiguration.{i}.Channel"
-instances=[1, 5]
+instances=[1, 2, 3, 4, 5]
 datatype="xsd:unsignedInt"
 writable=true
 transform="int"
@@ -243,7 +265,7 @@ label="WiFi BSSID"
 group="wlan"
 tier="detail"
 path_template="InternetGatewayDevice.LANDevice.1.WLANConfiguration.{i}.BSSID"
-instances=[1, 5]
+instances=[1, 2, 3, 4, 5]
 sort=240
 
 [[parameters]]
@@ -252,8 +274,19 @@ label="WiFi Security"
 group="wlan"
 tier="detail"
 path_template="InternetGatewayDevice.LANDevice.1.WLANConfiguration.{i}.BeaconType"
-instances=[1, 5]
+instances=[1, 2, 3, 4, 5]
 sort=250
+
+[[parameters]]
+key="wifi_clients"
+label="WiFi Client Count"
+group="wlan"
+tier="detail"
+path_template="InternetGatewayDevice.LANDevice.1.WLANConfiguration.{i}.TotalAssociations"
+instances=[1, 2, 3, 4, 5]
+datatype="xsd:unsignedInt"
+transform="int"
+sort=255
 
 [[parameters]]
 key="lan_ip"
@@ -307,7 +340,7 @@ label="Client Name"
 group="hosts"
 tier="detail"
 path_template="InternetGatewayDevice.LANDevice.1.Hosts.Host.{i}.HostName"
-instances=[1, 2, 3, 4]
+instances=[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
 sort=310
 
 [[parameters]]
@@ -316,7 +349,7 @@ label="Client IP"
 group="hosts"
 tier="detail"
 path_template="InternetGatewayDevice.LANDevice.1.Hosts.Host.{i}.IPAddress"
-instances=[1, 2, 3, 4]
+instances=[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
 sort=320
 
 [[parameters]]
@@ -325,7 +358,7 @@ label="Client MAC"
 group="hosts"
 tier="detail"
 path_template="InternetGatewayDevice.LANDevice.1.Hosts.Host.{i}.MACAddress"
-instances=[1, 2, 3, 4]
+instances=[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
 sort=330
 
 [[parameters]]
@@ -334,10 +367,19 @@ label="Client Active"
 group="hosts"
 tier="detail"
 path_template="InternetGatewayDevice.LANDevice.1.Hosts.Host.{i}.Active"
-instances=[1, 2, 3, 4]
+instances=[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
 datatype="xsd:boolean"
 transform="bool"
 sort=340
+
+[[parameters]]
+key="host_interface"
+label="Client Interface"
+group="hosts"
+tier="detail"
+path_template="InternetGatewayDevice.LANDevice.1.Hosts.Host.{i}.InterfaceType"
+instances=[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+sort=335
 
 [[parameters]]
 key="acs_url"

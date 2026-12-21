@@ -61,6 +61,8 @@ impl AppState {
             "rx_good_dbm": -25.0,
             "ports": {"cwmp": self.cfg.server.cwmp_port, "nbi": self.cfg.server.nbi_port, "admin": self.cfg.server.admin_port},
             "nbi_api_key_configured": !self.cfg.auth.nbi_api_key.is_empty(),
+            "sync_connection_request": self.cfg.acs.sync_connection_request,
+            "connection_request_configured": !self.cfg.acs.connection_request_username.is_empty(),
             "session_ttl_hours": self.cfg.auth.session_ttl_hours,
             "refresh_modules": self.cfg.acs.refresh_modules,
             "auto_refresh": self.cfg.acs.auto_refresh,

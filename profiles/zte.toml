@@ -83,7 +83,7 @@ group="wlan"
 tier="detail"
 path_template="InternetGatewayDevice.LANDevice.1.WLANConfiguration.{i}.KeyPassphrase"
 alternatives=["InternetGatewayDevice.LANDevice.1.WLANConfiguration.{i}.PreSharedKey.1.KeyPassphrase", "InternetGatewayDevice.LANDevice.1.WLANConfiguration.{i}.PreSharedKey.1.PreSharedKey"]
-instances=[1, 5]
+instances=[1, 2, 3, 4, 5]
 writable=true
 sort=210
 
@@ -155,3 +155,55 @@ instances=[1]
 datatype="xsd:unsignedInt"
 writable=true
 sort=199
+
+[[parameters]]
+key="wan_link_config_enable"
+label="WAN Link Config Enable (CT-COM F460/F609)"
+group="wan"
+tier="detail"
+path_template="InternetGatewayDevice.WANDevice.1.WANConnectionDevice.{i}.X_CT-COM_WANGponLinkConfig.Enable"
+alternatives=["InternetGatewayDevice.WANDevice.1.WANConnectionDevice.{i}.X_CT-COM_WANEponLinkConfig.Enable"]
+instances=[1]
+datatype="xsd:boolean"
+writable=true
+transform="bool"
+sort=162
+
+[[parameters]]
+key="wan_link_config_mode"
+label="WAN Link Config Mode (CT-COM F460/F609)"
+group="wan"
+tier="detail"
+path_template="InternetGatewayDevice.WANDevice.1.WANConnectionDevice.{i}.X_CT-COM_WANGponLinkConfig.Mode"
+alternatives=["InternetGatewayDevice.WANDevice.1.WANConnectionDevice.{i}.X_CT-COM_WANEponLinkConfig.Mode"]
+instances=[1]
+datatype="xsd:unsignedInt"
+writable=true
+transform="int"
+sort=163
+
+[[parameters]]
+key="wan_link_config_vlan"
+label="WAN Link Config VLANIDMark (CT-COM F460/F609)"
+group="wan"
+tier="detail"
+path_template="InternetGatewayDevice.WANDevice.1.WANConnectionDevice.{i}.X_CT-COM_WANGponLinkConfig.VLANIDMark"
+alternatives=["InternetGatewayDevice.WANDevice.1.WANConnectionDevice.{i}.X_CT-COM_WANEponLinkConfig.VLANIDMark"]
+instances=[1]
+datatype="xsd:unsignedInt"
+writable=true
+transform="int"
+sort=164
+
+[[parameters]]
+key="wan_link_config_priority"
+label="WAN Link Config 802-1pMark (CT-COM F460/F609)"
+group="wan"
+tier="detail"
+path_template="InternetGatewayDevice.WANDevice.1.WANConnectionDevice.{i}.X_CT-COM_WANGponLinkConfig.802-1pMark"
+alternatives=["InternetGatewayDevice.WANDevice.1.WANConnectionDevice.{i}.X_CT-COM_WANEponLinkConfig.802-1pMark"]
+instances=[1]
+datatype="xsd:unsignedInt"
+writable=true
+transform="int"
+sort=165

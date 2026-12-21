@@ -42,7 +42,7 @@ group="wlan"
 tier="detail"
 path_template="InternetGatewayDevice.LANDevice.1.WLANConfiguration.{i}.PreSharedKey.1.KeyPassphrase"
 alternatives=["InternetGatewayDevice.LANDevice.1.WLANConfiguration.{i}.PreSharedKey.1.PreSharedKey", "InternetGatewayDevice.LANDevice.1.WLANConfiguration.{i}.KeyPassphrase"]
-instances=[1, 5]
+instances=[1, 2, 3, 4, 5]
 writable=true
 sort=210
 

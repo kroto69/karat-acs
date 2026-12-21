@@ -136,7 +136,7 @@ satset-acs --hash-password <pass>
 ## Skala 2.000 ONU
 
 Refresh bertingkat: Periodic Inform hanya tier **core** (F670L 7 path),
-standard (36 path) saat boot/manual/6 jam sekali, detail (82 path, termasuk parameter WAN write) hanya
+standard (39 path) saat boot/manual/6 jam sekali, detail (165 path, termasuk parameter WAN write, WiFi 5 SSID, hosts 16 klien) hanya
 Refresh Lengkap. Default periodic 300 detik. Semua tuning skala dari menu
 Pengaturan (preset Kecil/Menengah/Besar + kalkulator beban) tanpa restart.
 Angka load test 1.500 F670L + 200 Huawei dan rekomendasi spek:

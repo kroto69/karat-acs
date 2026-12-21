@@ -24,11 +24,16 @@ bukti lapangan berkata lain.
   tidak ada LICENSE/field license saat diverifikasi 2026-12-15);
   dari mereka hanya fakta path/urutan sebagai referensi bersitasi.
   Kode SatSet ACS sendiri MIT.
-- **UI elegant modern minimalist**, warna tidak sama dengan Fajriyandi:
-  Glacier Blue `#62A7EA` + Navy `#0C1B48` + Lemon `#F2EA1E`
-  (CTA hemat teks navy, merah semantik kecil untuk kritis; menggantikan
-  ivory/coral atas keputusan pemilik proyek 2026-12-17), kartu membulat,
-  navigasi jelas, bahasa Indonesia awam, nyaman di mobile.
+- **UI Sakuga** (keputusan pemilik proyek 2026-12-19, menggantikan
+  Glacier/Navy/Lemon 2026-12-17): palet langit `#BFE3FF`, peach
+  `#FCD7B6`, biru `#2B7DE9`, merah `#FF4D5A`, tinta `#2E3A59`; button
+  flat solid tanpa gradient, border tegas + bayangan keras offset,
+  list ONU tanpa strip warna, satu kolom perangkat+vendor/model,
+  detail ringkas lima kartu + meter optik gauge, menu Pengaturan,
+  tema tombol ikon kecil Auto/Terang/Gelap. Animasi hanya
+  sakuga-vfx (finktheartist, MIT): CTA, toast sesudah apply, modal,
+  refresh, gauge/count-up; pindah menu tanpa animasi; auto-refresh
+  tidak memicu FX; reduced-motion dihormati.
 - **Kode rapi untuk dikembangkan orang lain**: modul per domain,
   parameter adalah data bukan hardcode, dokumentasi mengikuti kode.
 - **Prioritas fleet nyata**: mayoritas ZTE F670L, target 2.000 ONU,
@@ -48,8 +53,8 @@ lewat Reload Profil.
 ### Refresh bertingkat
 
 Periodic Inform hanya tier **core** (F670L 7 path, 1 RPC). Tier
-**standard** (total 36 path) saat boot/manual/berkala 6 jam.
-Tier **detail** (total 82 path sejak parameter WAN write masuk)
+**standard** (total 39 path) saat boot/manual/berkala 6 jam.
+Tier **detail** (total 165 path sejak WiFi 5 SSID + hosts 16 klien masuk)
 hanya Refresh Lengkap eksplisit. Parameter WAN write tier detail
 agar tidak membebani refresh rutin. Angka: [CAPACITY.md](CAPACITY.md).
 

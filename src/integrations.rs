@@ -41,6 +41,11 @@ pub async fn summon(state: &Arc<AppState>, device_id: &str) -> Result<String, St
     // ke kredensial global config/env. Ini kasus umum migrasi dari ACS lama:
     // ONU sudah punya ConnectionRequest username/password, tapi ACS baru
     // belum pernah menulis/membacanya per device.
+    let cred_source = if user.is_empty() {
+        "global config/env"
+    } else {
+        "per-device"
+    };
     let (user, pass) = if user.is_empty() {
         (
             state.cfg.acs.connection_request_username.clone(),
@@ -61,52 +66,89 @@ pub async fn summon(state: &Arc<AppState>, device_id: &str) -> Result<String, St
         let resp = do_get(Some(crypto::basic_auth_value(&user, &pass)))
             .await
             .map_err(|e| e.to_string())?;
-        return Ok(format!("summon basic -> HTTP {}", resp.status().as_u16()));
+        let status = resp.status().as_u16();
+        if status == 401 {
+            return Err(format!(
+                "summon basic ditolak HTTP 401 (username \"{user}\" dari {cred_source}); \
+                 kredensial ConnectionRequest di ONU kemungkinan beda — samakan \
+                 ACS_CONNECTION_REQUEST_USERNAME/PASSWORD dengan yang terpasang di ONU, \
+                 atau aktifkan sync agar ACS menulisnya saat Inform"
+            ));
+        }
+        return Ok(format!("summon basic -> HTTP {status}"));
     }
-    let resp = do_get(None)
-        .await
-        .map_err(|e| format!("summon gagal: {e}"))?;
-    let status = resp.status().as_u16();
-    if status != 401 {
-        return Ok(format!("summon no-auth -> HTTP {status}"));
-    }
-    if user.is_empty() {
-        return Err("device minta auth (401) tapi kredensial ConnectionRequest kosong".into());
-    }
-    let challenge = resp
-        .headers()
-        .get("www-authenticate")
-        .and_then(|v| v.to_str().ok())
-        .unwrap_or("")
-        .to_string();
+    // uri Digest harus persis request-target: path + query. URL CR ONU sering
+    // berbentuk http://ip:7547/?... — membuang query membuat response digest
+    // selalu salah walau password benar.
     let uri = reqwest::Url::parse(&url)
         .map(|u| {
-            let p = u.path();
-            if p.is_empty() {
-                "/".to_string()
-            } else {
-                p.to_string()
+            let p = if u.path().is_empty() { "/" } else { u.path() };
+            match u.query() {
+                Some(q) => format!("{p}?{q}"),
+                None => p.to_string(),
             }
         })
         .unwrap_or_else(|_| "/".into());
-    let auth = if challenge.to_ascii_lowercase().starts_with("digest") && mode != "basic" {
-        crypto::digest_auth_header(&challenge, &user, &pass, "GET", &uri)
-            .ok_or("gagal parse Digest challenge")?
-    } else {
-        crypto::basic_auth_value(&user, &pass)
-    };
-    let resp2 = do_get(Some(auth)).await.map_err(|e| e.to_string())?;
-    Ok(format!(
-        "summon {} -> HTTP {}",
-        if challenge.to_ascii_lowercase().starts_with("digest") {
-            "digest"
-        } else {
-            "basic"
-        },
-        resp2.status().as_u16()
-    ))
+    let mut auth: Option<String> = None;
+    let mut scheme = "no-auth";
+    for _attempt in 0..3 {
+        let resp = do_get(auth.clone())
+            .await
+            .map_err(|e| format!("summon gagal: {e}"))?;
+        let status = resp.status().as_u16();
+        if status != 401 {
+            return Ok(format!("summon {scheme} -> HTTP {status}"));
+        }
+        if user.is_empty() {
+            return Err("device minta auth (401) tapi kredensial ConnectionRequest kosong".into());
+        }
+        // Beberapa ONU mengirim Basic dan Digest sebagai dua header terpisah.
+        let challenge = resp
+            .headers()
+            .get_all("www-authenticate")
+            .iter()
+            .filter_map(|v| v.to_str().ok())
+            .collect::<Vec<_>>()
+            .join(", ");
+        let Some(ch) = crypto::parse_digest_challenge(&challenge) else {
+            // Tidak ada challenge Digest: coba Basic sekali.
+            if scheme == "basic" {
+                return Err(format!(
+                    "summon basic ditolak HTTP 401 (username \"{user}\" dari {cred_source}); \
+                     kredensial ConnectionRequest di ONU kemungkinan beda"
+                ));
+            }
+            scheme = "basic";
+            auth = Some(crypto::basic_auth_value(&user, &pass));
+            continue;
+        };
+        // stale=true: nonce kedaluwarsa, bukan password salah — ulangi sekali
+        // dengan nonce baru dari challenge ini.
+        if auth.is_some() && !ch.stale {
+            return Err(format!(
+                "summon digest ditolak HTTP 401 (username \"{user}\" dari {cred_source}, \
+                 realm \"{}\", algorithm {}, qop {}); implementasi digest terverifikasi \
+                 vektor RFC 2617, jadi kredensial ConnectionRequest di ONU kemungkinan \
+                 beda dari yang diisi — samakan ACS_CONNECTION_REQUEST_USERNAME/PASSWORD \
+                 dengan yang terpasang di ONU, atau aktifkan ACS_SYNC_CONNECTION_REQUEST=true \
+                 agar ACS menulisnya saat Inform berikutnya",
+                ch.realm,
+                ch.algorithm,
+                ch.qop.as_deref().unwrap_or("-")
+            ));
+        }
+        scheme = "digest";
+        auth = Some(
+            crypto::digest_auth_header(&challenge, &user, &pass, "GET", &uri).ok_or_else(|| {
+                format!(
+                    "algorithm Digest \"{}\" dari ONU tidak didukung (didukung MD5/MD5-sess/SHA-256)",
+                    ch.algorithm
+                )
+            })?,
+        );
+    }
+    Err("summon gagal: auth tidak diterima".into())
 }
-
 pub fn webhook(state: &Arc<AppState>, event: &str, payload: Value) {
     let url = state.setting_str("webhook_url");
     if url.is_empty() {

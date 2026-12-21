@@ -39,7 +39,7 @@ pub(super) async fn wan_list(
     Json(json!({
         "wans": wan::known_wans(&st, &id),
         "operations": wan::list_operations(&st, &id),
-        "capabilities": wan::capabilities(&st, &vendor),
+        "capabilities": wan::capabilities(&st, &vendor, Some(&id)),
     }))
     .into_response()
 }
@@ -62,11 +62,20 @@ pub(super) async fn wan_probe(
     Json(json!({"operation_id": op_id, "summon": summon})).into_response()
 }
 
-fn check_capabilities(st: &Arc<AppState>, vendor: &str, spec: &wan::WanSpec) -> Result<(), String> {
-    let caps = wan::capabilities(st, vendor);
+fn check_capabilities(
+    st: &Arc<AppState>,
+    vendor: &str,
+    device_id: &str,
+    spec: &wan::WanSpec,
+) -> Result<(), String> {
+    let caps = wan::capabilities(st, vendor, Some(device_id));
     let side = if spec.is_ppp() { "pppoe" } else { "ipoe" };
     let has = |k: &str| caps[k][side].as_bool().unwrap_or(false);
-    if spec.vlan.is_some() && !has(if spec.is_ppp() { "vlan" } else { "vlan_ipoe" }) {
+    let has_link_config = caps["leaves"][side]["link_config"]["object"].is_string();
+    if spec.vlan.is_some()
+        && !has(if spec.is_ppp() { "vlan" } else { "vlan_ipoe" })
+        && !has_link_config
+    {
         return Err("leaf VLAN untuk jenis WAN ini belum ada di registry vendor; tambahkan dulu di ACS → Vendor & Parameter".into());
     }
     if !spec.service_list.is_empty() && !has("service_list") {
@@ -98,7 +107,7 @@ pub(super) async fn wan_create(
         Ok(s) => s,
         Err(e) => return err(StatusCode::BAD_REQUEST, e),
     };
-    if let Err(e) = check_capabilities(&st, &vendor, &spec) {
+    if let Err(e) = check_capabilities(&st, &vendor, &id, &spec) {
         return err(StatusCode::BAD_REQUEST, e);
     }
     let op_id = wan::start_create(&st, &id, &spec);
@@ -141,7 +150,7 @@ pub(super) async fn wan_edit(
         Ok(s) => s,
         Err(e) => return err(StatusCode::BAD_REQUEST, e),
     };
-    if let Err(e) = check_capabilities(&st, &vendor, &spec) {
+    if let Err(e) = check_capabilities(&st, &vendor, &id, &spec) {
         return err(StatusCode::BAD_REQUEST, e);
     }
     // Perlindungan TR069: jangan cabut service TR069 dari WAN yang membawanya

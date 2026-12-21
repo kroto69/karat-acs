@@ -23,6 +23,18 @@ pub(super) async fn stats(State(st): State<Arc<AppState>>, headers: HeaderMap) -
     let count = |sql: &str| c.query_row(sql, [], |r| r.get::<_, i64>(0)).unwrap_or(0);
     let total = count("SELECT COUNT(*) FROM devices");
     let online = count("SELECT COUNT(*) FROM devices WHERE online=1");
+    let active = count(&format!(
+        "SELECT COUNT(*) FROM devices WHERE ({})='active'",
+        db::STATUS_SQL
+    ));
+    let stale = count(&format!(
+        "SELECT COUNT(*) FROM devices WHERE ({})='stale'",
+        db::STATUS_SQL
+    ));
+    let offline_status = count(&format!(
+        "SELECT COUNT(*) FROM devices WHERE ({})='offline'",
+        db::STATUS_SQL
+    ));
     let critical: i64 = c
         .query_row(
             "SELECT COUNT(*) FROM devices WHERE rx_dbm IS NOT NULL AND rx_dbm<=?1",
@@ -76,6 +88,7 @@ pub(super) async fn stats(State(st): State<Arc<AppState>>, headers: HeaderMap) -
     let inform_per_sec = total as f64 / interval;
     Json(
         json!({"total": total, "online": online, "offline": total - online,
+        "active": active, "stale": stale, "offline_status": offline_status,
         "rx_critical": critical, "pending_tasks": pending, "faults": faults, "vendors": vendors,
         "rx_threshold": threshold, "rx_buckets": rx_buckets, "no_rx": no_rx,
         "by_vendor": by_vendor, "attention": attention,

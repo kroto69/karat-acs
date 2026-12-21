@@ -40,6 +40,12 @@ angka load test 1.500 F670L + 200 Huawei: [CAPACITY.md](CAPACITY.md).
   otomatis (sekali per perubahan config). Ini MENULIS ke ONU — default
   `false`, nyalakan hanya bila memang mau menyeragamkan kredensial.
 - `acs.summon_auth` (env `ACS_SUMMON_AUTH`): `auto|none|basic|digest`.
+- Status perangkat tiga tingkat (Aktif/Telat Inform/Offline) turunan
+  Inform terakhir vs `periodic_interval` aktual per device: Aktif diam
+  ≤ max(2× interval, 600 dtk), Telat Inform ≤ max(6× interval,
+  3600 dtk), selebihnya Offline (interval kosong dianggap 300 dtk).
+  Panduan menyeragamkan periodic ada di DEPLOY.md; status sync yang
+  sedang berlaku terbaca di Pengaturan → Skala & Beban.
 - `server.public_base_url`: isi bila ACS di belakang NAT/proxy, supaya URL Download firmware
   yang dikirim ke ONU bisa dijangkau ONU.
 - Config berisi secret → `chmod 600 config.toml` (server memperingatkan bila longgar).

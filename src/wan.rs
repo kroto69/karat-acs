@@ -212,8 +212,182 @@ fn def_exists(defs: &[ParamDef], key: &str, conn_object: &str) -> bool {
     resolve_path(defs, key, 1, conn_object, 1).is_some()
 }
 
-/// Kemampuan vendor untuk wizard: leaf mana yang terbukti ada di registry.
-pub fn capabilities(st: &Arc<AppState>, vendor_id: &str) -> Value {
+// ---------- Deteksi leaf vendor dari cache parameter device ----------
+//
+// Ide perilaku dari pembacaan kode Rust-ACS Fajri 2026-12-19 (kelas B,
+// docs/PATH-REFERENCES.md): leaf ServiceList/binding/VLAN dicari dari
+// parameter yang benar-benar tersimpan untuk device ini (hasil probe,
+// discovery GetParameterNames, atau refresh), bukan tebakan profil.
+// Cache kosong -> fallback registry profil vendor.
+
+const SERVICE_LEAVES: &[&str] = &[
+    "X_CT-COM_ServiceList",
+    "X_ZTE-COM_ServiceList",
+    "X_HW_SERVICELIST",
+    "X_FH_ServiceList",
+    "X_CMCC_ServiceList",
+];
+const BINDING_LEAVES: &[&str] = &[
+    "X_CT-COM_LanInterface",
+    "X_ZTE-COM_LanInterface",
+    "X_FH_LanInterface",
+    "X_CMCC_LanInterface",
+    "X_HW_LANBIND",
+];
+// Urutan = prioritas bila beberapa leaf sama-sama ada di cache.
+const VLAN_LEAVES: &[&str] = &[
+    "X_CT-COM_VlanID",
+    "X_CT-COM_VLANID",
+    "X_ZTE-COM_VlanID",
+    "X_ZTE-COM_VLANID",
+    "X_HW_VLAN",
+    "X_FH_VLAN",
+    "X_FH_VLANID",
+    "X_CMCC_VLANIDMark",
+    "VLANID",
+    "VLANId",
+];
+const PRIORITY_LEAVES: &[&str] = &[
+    "X_CT-COM_8021P",
+    "X_ZTE-COM_8021P",
+    "X_HW_PRI",
+    "X_FH_8021P",
+];
+
+#[derive(Debug, Clone, Default)]
+pub struct DetectedLeaves {
+    pub service_list: Option<String>,
+    pub binding: Option<String>,
+    pub vlan: Option<String>,
+    pub priority: Option<String>,
+    /// Objek link-config CT-COM level WCD yang terbukti ada di cache,
+    /// mis. "X_CT-COM_WANEponLinkConfig".
+    pub link_config: Option<String>,
+}
+
+/// Pindai path tersimpan device: leaf koneksi untuk `conn_object` dan
+/// objek link-config level WANConnectionDevice.
+pub fn detect_leaves(paths: &[String], conn_object: &str) -> DetectedLeaves {
+    let mut out = DetectedLeaves::default();
+    // Prioritas urutan kandidat, bukan urutan path di cache: leaf
+    // keluarga CT-COM/ZTE menang atas leaf vendor lain yang ikut terbaca.
+    let pick = |slot: &mut Option<String>, leaf: &str, candidates: &[&str]| {
+        if let Some(pos) = candidates.iter().position(|c| *c == leaf) {
+            let better = slot
+                .as_deref()
+                .and_then(|cur| candidates.iter().position(|c| *c == cur))
+                .map(|cur_pos| pos < cur_pos)
+                .unwrap_or(true);
+            if better {
+                *slot = Some(leaf.to_string());
+            }
+        }
+    };
+    for path in paths {
+        let Some(rest) = path.strip_prefix(&format!("{WAN_ROOT}.")) else {
+            continue;
+        };
+        let parts: Vec<&str> = rest.split('.').collect();
+        if parts.len() < 2 || parts[0].parse::<i64>().is_err() {
+            continue;
+        }
+        // Level WCD: {wcd}.X_CT-COM_WAN(Epon|Gpon)LinkConfig.{leaf}
+        if parts[1] == "X_CT-COM_WANEponLinkConfig" || parts[1] == "X_CT-COM_WANGponLinkConfig" {
+            if out.link_config.is_none() {
+                out.link_config = Some(parts[1].to_string());
+            }
+            continue;
+        }
+        // Level koneksi: {wcd}.{obj}.{conn}.{leaf...}
+        if parts.len() < 4 || parts[1] != conn_object || parts[2].parse::<i64>().is_err() {
+            continue;
+        }
+        let leaf = parts[3];
+        pick(&mut out.service_list, leaf, SERVICE_LEAVES);
+        pick(&mut out.binding, leaf, BINDING_LEAVES);
+        pick(&mut out.vlan, leaf, VLAN_LEAVES);
+        pick(&mut out.priority, leaf, PRIORITY_LEAVES);
+    }
+    out
+}
+
+fn cached_paths(st: &Arc<AppState>, device_id: &str) -> Vec<String> {
+    db::device_params(&st.db, device_id)
+        .into_iter()
+        .map(|(path, _, _, _)| path)
+        .collect()
+}
+
+/// Model device (untuk jalur CT-COM F460/F609) dari record device.
+fn device_model(st: &Arc<AppState>, device_id: &str) -> String {
+    db::get_device(&st.db, device_id)
+        .and_then(|d| d["model"].as_str().map(|s| s.to_string()))
+        .unwrap_or_default()
+}
+
+/// Objek link-config CT-COM yang akan dipakai untuk device ini:
+/// terdeteksi di cache menang; model F460 (GPON) / F609 (EPON) memakai
+/// objek sesuai keluarganya walau cache belum membuktikan (kelas B).
+/// None = VLAN ditulis di leaf koneksi biasa.
+pub fn link_config_object(
+    detected: &DetectedLeaves,
+    vendor_id: &str,
+    model: &str,
+) -> Option<String> {
+    if let Some(obj) = &detected.link_config {
+        return Some(obj.clone());
+    }
+    if vendor_id != "zte" {
+        return None;
+    }
+    let m = model.to_ascii_uppercase();
+    if m.contains("F609") {
+        Some("X_CT-COM_WANEponLinkConfig".into())
+    } else if m.contains("F460") {
+        Some("X_CT-COM_WANGponLinkConfig".into())
+    } else {
+        None
+    }
+}
+
+/// Laporan leaf untuk wizard: leaf yang akan dipakai + sumbernya.
+fn leaf_report(st: &Arc<AppState>, device_id: &str, vendor_id: &str, defs: &[ParamDef]) -> Value {
+    let paths = cached_paths(st, device_id);
+    let model = device_model(st, device_id);
+    let side = |conn_object: &str, vlan_key: &str| {
+        let det = detect_leaves(&paths, conn_object);
+        let entry = |leaf: &Option<String>, key: &str| match leaf {
+            Some(l) => json!({"leaf": l, "source": "cache"}),
+            None => match resolve_path(defs, key, 1, conn_object, 1) {
+                Some((path, _)) => json!({
+                    "leaf": path.rsplit('.').next().unwrap_or(""),
+                    "source": "profil",
+                }),
+                None => json!({"leaf": null, "source": "tidak ada"}),
+            },
+        };
+        let link = link_config_object(&det, vendor_id, &model);
+        json!({
+            "service_list": entry(&det.service_list, "wan_service_list"),
+            "binding": entry(&det.binding, "wan_binding"),
+            "vlan": entry(&det.vlan, vlan_key),
+            "priority": entry(&det.priority, "wan_vlan_priority"),
+            "link_config": match &link {
+                Some(obj) => json!({"object": obj,
+                    "source": if det.link_config.is_some() { "cache" } else { "model" }}),
+                None => json!({"object": null, "source": "tidak ada"}),
+            },
+        })
+    };
+    json!({
+        "pppoe": side("WANPPPConnection", "wan_vlan"),
+        "ipoe": side("WANIPConnection", "wanip_vlan"),
+    })
+}
+
+/// Kemampuan vendor untuk wizard: leaf mana yang terbukti ada di registry,
+/// plus leaf terdeteksi dari cache device ini (bila device_id diberikan).
+pub fn capabilities(st: &Arc<AppState>, vendor_id: &str, device_id: Option<&str>) -> Value {
     let defs = st.effective_parameters(vendor_id);
     let cap = |key: &str| {
         json!({
@@ -236,6 +410,7 @@ pub fn capabilities(st: &Arc<AppState>, vendor_id: &str) -> Value {
         "service_list": cap("wan_service_list"),
         "binding": cap("wan_binding"),
         "priority": cap("wan_vlan_priority"),
+        "leaves": device_id.map(|id| leaf_report(st, id, vendor_id, &defs)),
         "binding_note": if vendor_id == "huawei" {
             "Binding Huawei memakai X_HW_LANBIND.*Enable"
         } else if vendor_id == "zte" {
@@ -250,6 +425,8 @@ pub fn capabilities(st: &Arc<AppState>, vendor_id: &str) -> Value {
 
 pub fn known_wans(st: &Arc<AppState>, device_id: &str) -> Vec<Value> {
     let mut map: BTreeMap<(i64, String, i64), BTreeMap<String, String>> = BTreeMap::new();
+    // VLAN CT-COM level WCD (F460/F609): VLANIDMark per WANConnectionDevice.
+    let mut link_vlan: BTreeMap<i64, String> = BTreeMap::new();
     for (path, value, _, _) in db::device_params(&st.db, device_id) {
         let Some(rest) = path.strip_prefix(&format!("{WAN_ROOT}.")) else {
             continue;
@@ -261,6 +438,12 @@ pub fn known_wans(st: &Arc<AppState>, device_id: &str) -> Vec<Value> {
         let Ok(wcd) = parts[0].parse::<i64>() else {
             continue;
         };
+        if (parts[1] == "X_CT-COM_WANEponLinkConfig" || parts[1] == "X_CT-COM_WANGponLinkConfig")
+            && parts[2] == "VLANIDMark"
+        {
+            link_vlan.insert(wcd, value);
+            continue;
+        }
         let conn_object = parts[1].to_string();
         if conn_object != "WANPPPConnection" && conn_object != "WANIPConnection" {
             continue;
@@ -288,7 +471,7 @@ pub fn known_wans(st: &Arc<AppState>, device_id: &str) -> Vec<Value> {
                 "X_CT-COM_ServiceList",
                 "X_CMCC_ServiceList",
             ]);
-            let vlan = get(&[
+            let mut vlan = get(&[
                 "X_ZTE-COM_VlanID",
                 "X_HW_VLAN",
                 "X_FH_VLAN",
@@ -297,6 +480,9 @@ pub fn known_wans(st: &Arc<AppState>, device_id: &str) -> Vec<Value> {
                 "VLANId",
                 "X_CT-COM_VLANID",
             ]);
+            if vlan.is_empty() {
+                vlan = link_vlan.get(&wcd).cloned().unwrap_or_default();
+            }
             let name = get(&["Name"]);
             let carries_tr069 = service.to_ascii_uppercase().contains("TR069")
                 || name.to_ascii_uppercase().contains("TR069")
@@ -431,11 +617,28 @@ fn set_values(
 ) -> Vec<Value> {
     let (vendor, defs) = vendor_defs(st, device_id);
     let obj = spec.conn_object();
+    // Leaf vendor dari cache device menang atas tebakan profil.
+    let detected = detect_leaves(&cached_paths(st, device_id), obj);
+    let model = device_model(st, device_id);
+    let link_config = link_config_object(&detected, &vendor, &model);
     let mut values: Vec<Value> = Vec::new();
     macro_rules! push {
         ($key:expr, $value:expr) => {
             if let Some((path, datatype)) = resolve_path(&defs, $key, wcd, obj, conn) {
                 values.push(json!([path, $value, datatype]));
+            }
+        };
+    }
+    // Tulis ke leaf terdeteksi di cache bila ada; selain itu registry.
+    macro_rules! push_leaf {
+        ($detected:expr, $key:expr, $value:expr, $datatype:expr) => {
+            match &$detected {
+                Some(leaf) => values.push(json!([
+                    format!("{WAN_ROOT}.{wcd}.{obj}.{conn}.{leaf}"),
+                    $value,
+                    $datatype
+                ])),
+                None => push!($key, $value),
             }
         };
     }
@@ -480,24 +683,63 @@ fn set_values(
         push!(nat_key, json!(if spec.nat { "1" } else { "0" }));
     }
     if !spec.service_list.is_empty() {
-        push!("wan_service_list", json!(spec.service_list.join(",")));
-    }
-    if let Some(v) = spec.vlan {
-        push!(
-            if spec.is_ppp() {
-                "wan_vlan"
-            } else {
-                "wanip_vlan"
-            },
-            json!(v.to_string())
+        push_leaf!(
+            detected.service_list,
+            "wan_service_list",
+            json!(spec.service_list.join(",")),
+            "xsd:string"
         );
     }
+    if let Some(v) = spec.vlan {
+        // VLAN CT-COM level WCD (F460/F609): Enable+Mode+VLANIDMark di
+        // batch ini (Enable WAN masih mati), Enable WAN tetap terakhir.
+        // Mode=2 = tag VLAN (kelas B, docs/PATH-REFERENCES.md).
+        if let Some(link) = &link_config {
+            let base = format!("{WAN_ROOT}.{wcd}.{link}.");
+            values.push(json!([format!("{base}Enable"), "1", "xsd:boolean"]));
+            values.push(json!([format!("{base}Mode"), "2", "xsd:unsignedInt"]));
+            values.push(json!([
+                format!("{base}VLANIDMark"),
+                v.to_string(),
+                "xsd:unsignedInt"
+            ]));
+            if let Some(p) = spec.priority {
+                values.push(json!([
+                    format!("{base}802-1pMark"),
+                    p.to_string(),
+                    "xsd:unsignedInt"
+                ]));
+            }
+        }
+        // Leaf VLAN koneksi hanya bila terdeteksi di cache atau tidak ada
+        // jalur link-config; di F460/F609 leaf koneksi bisa fault dan
+        // menggagalkan batch atomik.
+        if link_config.is_none() || detected.vlan.is_some() {
+            push_leaf!(
+                detected.vlan,
+                if spec.is_ppp() {
+                    "wan_vlan"
+                } else {
+                    "wanip_vlan"
+                },
+                json!(v.to_string()),
+                "xsd:unsignedInt"
+            );
+        }
+    }
     if let Some(p) = spec.priority {
-        push!("wan_vlan_priority", json!(p.to_string()));
+        if link_config.is_none() {
+            push_leaf!(
+                detected.priority,
+                "wan_vlan_priority",
+                json!(p.to_string()),
+                "xsd:unsignedInt"
+            );
+        }
     }
     // Binding: bentuknya beda per vendor.
     if !spec.binding.is_empty() {
-        if vendor == "huawei" {
+        if vendor == "huawei" || detected.binding.as_deref() == Some("X_HW_LANBIND") {
             let base = format!("{WAN_ROOT}.{wcd}.{obj}.{conn}.X_HW_LANBIND.");
             for b in &spec.binding {
                 let leaf = match b.as_str() {
@@ -514,7 +756,7 @@ fn set_values(
         } else {
             let mut paths: Vec<String> = Vec::new();
             // Quirk F670L/ZTE: binding menyertakan path WAN itu sendiri.
-            if vendor == "zte" {
+            if vendor == "zte" || detected.binding.as_deref() == Some("X_ZTE-COM_LanInterface") {
                 paths.push(format!("{WAN_ROOT}.{wcd}.{obj}.{conn}"));
             }
             for b in &spec.binding {
@@ -536,7 +778,12 @@ fn set_values(
                     _ => continue,
                 });
             }
-            push!("wan_binding", json!(paths.join(",")));
+            push_leaf!(
+                detected.binding,
+                "wan_binding",
+                json!(paths.join(",")),
+                "xsd:string"
+            );
         }
     }
     if spec.kind == "pppoe" {
@@ -1203,5 +1450,54 @@ mod tests {
         );
         assert!(validate_spec(&json!({"kind":"ipoe_static","static_ip":"bukan-ip"})).is_err());
         assert!(validate_spec(&json!({"kind":"pppoe","username":"x","vlan":5000})).is_err());
+    }
+
+    #[test]
+    fn deteksi_leaf_dari_cache() {
+        let base = format!("{WAN_ROOT}.1.WANPPPConnection.1.");
+        let paths = vec![
+            format!("{base}X_CT-COM_ServiceList"),
+            format!("{base}X_CT-COM_LanInterface"),
+            format!("{WAN_ROOT}.1.X_CT-COM_WANEponLinkConfig.VLANIDMark"),
+            format!("{WAN_ROOT}.1.X_CT-COM_WANEponLinkConfig.Enable"),
+            // Leaf koneksi IP tidak boleh bocor ke deteksi PPP.
+            format!("{WAN_ROOT}.2.WANIPConnection.1.X_HW_VLAN"),
+        ];
+        let det = detect_leaves(&paths, "WANPPPConnection");
+        assert_eq!(det.service_list.as_deref(), Some("X_CT-COM_ServiceList"));
+        assert_eq!(det.binding.as_deref(), Some("X_CT-COM_LanInterface"));
+        assert_eq!(det.vlan, None);
+        assert_eq!(
+            det.link_config.as_deref(),
+            Some("X_CT-COM_WANEponLinkConfig")
+        );
+        // Cache kosong: tidak ada leaf, fallback profil yang bekerja.
+        let kosong = detect_leaves(&[], "WANPPPConnection");
+        assert!(kosong.service_list.is_none() && kosong.link_config.is_none());
+    }
+
+    #[test]
+    fn link_config_model_f460_f609() {
+        let kosong = DetectedLeaves::default();
+        assert_eq!(
+            link_config_object(&kosong, "zte", "F609").as_deref(),
+            Some("X_CT-COM_WANEponLinkConfig")
+        );
+        assert_eq!(
+            link_config_object(&kosong, "zte", "F460").as_deref(),
+            Some("X_CT-COM_WANGponLinkConfig")
+        );
+        // F670L tetap leaf koneksi biasa; vendor lain tidak dipaksa.
+        assert_eq!(link_config_object(&kosong, "zte", "F670L"), None);
+        assert_eq!(link_config_object(&kosong, "huawei", "F609"), None);
+        // Cache menang atas tebakan model.
+        let det = DetectedLeaves {
+            link_config: Some("X_CT-COM_WANGponLinkConfig".into()),
+            ..Default::default()
+        };
+        assert_eq!(
+            link_config_object(&det, "zte", "F609").as_deref(),
+            Some("X_CT-COM_WANGponLinkConfig")
+        );
     }
 }

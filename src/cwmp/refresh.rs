@@ -209,9 +209,20 @@ pub(super) fn store_params(
                 "UPDATE devices SET wan_ip=?2 WHERE id=?1",
                 params![device_id, value],
             );
-        } else if path.ends_with(".SSID") && !value.is_empty() {
+        } else if path.contains("WANPPPConnection")
+            && path.ends_with(".Username")
+            && !value.is_empty()
+        {
             let _ = c.execute(
-                "UPDATE devices SET ssid=?2 WHERE id=?1 AND (ssid IS NULL OR ssid='')",
+                "UPDATE devices SET pppoe_username=?2 WHERE id=?1",
+                params![device_id, value],
+            );
+        } else if (path.ends_with("WLANConfiguration.1.SSID") || path.ends_with("WiFi.SSID.1.SSID"))
+            && !value.is_empty()
+        {
+            // SSID utama daftar perangkat = instance 1; SSID 2-5 tidak menimpa.
+            let _ = c.execute(
+                "UPDATE devices SET ssid=?2 WHERE id=?1",
                 params![device_id, value],
             );
         } else if rx.is_none()
